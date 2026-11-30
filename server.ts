@@ -127,56 +127,6 @@ async function startServer() {
     }
   });
 
-  // Google Authentication endpoint
-  app.post('/api/auth/google', async (req, res) => {
-    try {
-      const { accessToken, email, name, avatar } = req.body;
-
-      if (accessToken) {
-        try {
-          const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (googleRes.ok) {
-            const info: any = await googleRes.json();
-            return res.json({
-              success: true,
-              user: {
-                id: info.sub || `usr-google-${Date.now()}`,
-                email: info.email || 'koharimidia@gmail.com',
-                name: info.name || info.given_name || 'Gabriel Kohari',
-                avatar: info.picture,
-                role: 'Administrador',
-                provider: 'google',
-              },
-            });
-          }
-        } catch (fetchErr) {
-          console.warn('Google userinfo fetch failed, using fallback:', fetchErr);
-        }
-      }
-
-      // Fallback with provided profile data
-      const finalEmail = (email && email.trim()) || 'koharimidia@gmail.com';
-      const finalName = (name && name.trim()) || (finalEmail === 'koharimidia@gmail.com' ? 'Gabriel Kohari' : finalEmail.split('@')[0]);
-
-      return res.json({
-        success: true,
-        user: {
-          id: `usr-google-${Date.now()}`,
-          email: finalEmail,
-          name: finalName,
-          avatar: avatar || undefined,
-          role: 'Administrador',
-          provider: 'google',
-        },
-      });
-    } catch (err: any) {
-      console.error('Google Auth route error:', err);
-      res.status(500).json({ error: 'Erro ao autenticar com a conta Google.' });
-    }
-  });
-
   // Invoice extraction endpoint using Gemini 3.8 Flash
   app.post('/api/invoice/extract', async (req, res) => {
     try {

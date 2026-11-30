@@ -8,23 +8,33 @@ export const config = {
   },
 };
 
-export default async function handler(req: any, res: any) {
-  // CORS headers if needed
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+// Mesmos valores públicos usados no front-end (src/lib/supabase.ts).
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lejnasbocnqjbyecyudx.supabase.co';
+const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_kfAWc8CtwymUsD5sNVNN9A_FJUKNke7';
 
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
+/** Confere no Supabase se o token enviado pertence a uma sessão válida. */
+async function isAuthenticated(req: any): Promise<boolean> {
+  const header: string = req.headers?.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) return false;
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+    });
+    return r.ok;
+  } catch {
+    return false;
   }
+}
 
+export default async function handler(req: any, res: any) {
+  // Sem cabeçalhos CORS: a rota só é chamada pelo próprio app (mesma origem).
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método não permitido' });
+  }
+
+  if (!(await isAuthenticated(req))) {
+    return res.status(401).json({ error: 'Faça login para usar a leitura de notas fiscais.' });
   }
 
   try {

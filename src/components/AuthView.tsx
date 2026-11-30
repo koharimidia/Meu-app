@@ -2,36 +2,31 @@ import React, { useState } from 'react';
 import {
   Lock,
   Mail,
-  User,
   Eye,
   EyeOff,
   ShieldCheck,
   ArrowRight,
-  Sparkles,
   KeyRound,
   AlertCircle,
   CheckCircle2,
-  Database,
-  Building,
   Cloud,
-  Laptop,
-  Smartphone,
 } from 'lucide-react';
 import { AuthUser } from '../types';
-import { signInUser, signUpUser, triggerGoogleSignIn } from '../lib/auth';
+import { signInUser, signInWithGoogle, sendPasswordReset, updatePassword } from '../lib/auth';
 
 interface AuthViewProps {
   onLoginSuccess: (user: AuthUser) => void;
+  /** true quando o usuário chegou pelo link de "redefinir senha" do e-mail */
+  recoveryMode?: boolean;
+  onPasswordUpdated?: () => void;
 }
 
-export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('koharimidia@gmail.com');
-  const [password, setPassword] = useState('kohari2026');
+export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess, recoveryMode = false, onPasswordUpdated }) => {
+  const mode: 'login' | 'recovery' = recoveryMode ? 'recovery' : 'login';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [name, setName] = useState('Gabriel Kohari');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -41,45 +36,36 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (!email.trim() || !password.trim()) {
-      setErrorMsg('Por favor, preencha todos os campos obrigatórios.');
-      return;
-    }
-
-    if (mode === 'register') {
-      if (password.length < 6) {
-        setErrorMsg('A senha precisa ter no mínimo 6 caracteres.');
-        return;
-      }
+    if (mode === 'recovery') {
       if (password !== confirmPassword) {
         setErrorMsg('As senhas não coincidem. Digite a mesma senha nos dois campos.');
         return;
       }
+      setIsLoading(true);
+      const { error } = await updatePassword(password);
+      setIsLoading(false);
+      if (error) {
+        setErrorMsg(error);
+      } else {
+        setSuccessMsg('Senha atualizada! Entrando...');
+        setTimeout(() => onPasswordUpdated?.(), 600);
+      }
+      return;
+    }
+
+    if (!email.trim() || !password) {
+      setErrorMsg('Por favor, preencha e-mail e senha.');
+      return;
     }
 
     setIsLoading(true);
-
     try {
-      if (mode === 'login') {
-        const result = await signInUser(email, password);
-        if (result.error) {
-          setErrorMsg(result.error);
-        } else if (result.user) {
-          setSuccessMsg('Login realizado com sucesso! Carregando aplicativo...');
-          setTimeout(() => {
-            onLoginSuccess(result.user!);
-          }, 350);
-        }
-      } else {
-        const result = await signUpUser(email, password, name);
-        if (result.error) {
-          setErrorMsg(result.error);
-        } else if (result.user) {
-          setSuccessMsg(result.message || 'Conta criada com sucesso! Entrando...');
-          setTimeout(() => {
-            onLoginSuccess(result.user!);
-          }, 450);
-        }
+      const result = await signInUser(email, password);
+      if (result.error) {
+        setErrorMsg(result.error);
+      } else if (result.user) {
+        setSuccessMsg('Login realizado com sucesso! Carregando aplicativo...');
+        setTimeout(() => onLoginSuccess(result.user!), 350);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Ocorreu um erro ao processar sua autenticação.');
@@ -88,31 +74,26 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  const handleGoogleSignIn = () => {
+  const handleGoogleSignIn = async () => {
     setIsLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
-
-    triggerGoogleSignIn(
-      (user) => {
-        setIsLoading(false);
-        setSuccessMsg(`Conectado com o Google (${user.email})! Carregando aplicativo...`);
-        setTimeout(() => {
-          onLoginSuccess(user);
-        }, 350);
-      },
-      (err) => {
-        setIsLoading(false);
-        setErrorMsg(err || 'Não foi possível conectar com o Google no momento.');
-      }
-    );
+    // Em caso de sucesso o navegador é redirecionado para o Google.
+    const { error } = await signInWithGoogle();
+    if (error) {
+      setIsLoading(false);
+      setErrorMsg(error);
+    }
   };
 
-  const handleQuickDemoAdmin = () => {
-    setEmail('koharimidia@gmail.com');
-    setPassword('kohari2026');
-    setName('Gabriel Kohari');
+  const handleForgotPassword = async () => {
     setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsLoading(true);
+    const { error } = await sendPasswordReset(email);
+    setIsLoading(false);
+    if (error) setErrorMsg(error);
+    else setSuccessMsg('Se este e-mail tiver uma conta, enviamos um link para redefinir a senha.');
   };
 
   return (
@@ -141,6 +122,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
         {/* Card Box */}
         <div className="bg-[#091522]/95 border border-[#18314a] rounded-2xl p-6 sm:p-7 shadow-2xl backdrop-blur-xl relative">
+          {mode === 'login' && (<>
           {/* Google Sign-In Primary Button */}
           <div className="mb-5">
             <button
@@ -179,38 +161,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
             </span>
           </div>
 
-          {/* Mode Switcher Tabs */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-[#050c14] rounded-xl border border-[#13273c] mb-6">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setErrorMsg(null);
-              }}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
-                  : 'text-[#8299b0] hover:text-[#d0e0f0]'
-              }`}
-            >
-              Entrar no App
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setErrorMsg(null);
-                setConfirmPassword(password);
-              }}
-              className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                mode === 'register'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
-                  : 'text-[#8299b0] hover:text-[#d0e0f0]'
-              }`}
-            >
-              Criar Nova Conta
-            </button>
-          </div>
+          </>)}
+
+          {mode === 'recovery' && (
+            <div className="mb-5 text-xs text-[#a1b8cf] leading-relaxed">
+              Defina uma nova senha para sua conta.
+            </div>
+          )}
 
           {/* Feedback messages */}
           {errorMsg && (
@@ -229,28 +186,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
           {/* Authentication Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-medium text-[#a1b8cf] mb-1.5">
-                  Nome Completo
-                </label>
-                <div className="relative">
-                  <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#607994]" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Seu nome"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#050c14] border border-[#1b344d] rounded-xl text-xs text-white placeholder-[#506780] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 transition-colors"
-                  />
-                </div>
-              </div>
-            )}
-
+            {mode === 'login' && (
             <div>
               <label className="block text-xs font-medium text-[#a1b8cf] mb-1.5">
-                E-mail ou Usuário
+                E-mail
               </label>
               <div className="relative">
                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#607994]" />
@@ -260,22 +199,23 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="exemplo@gmail.com"
+                  autoComplete="email"
                   className="w-full pl-10 pr-3.5 py-2.5 bg-[#050c14] border border-[#1b344d] rounded-xl text-xs text-white placeholder-[#506780] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 transition-colors"
                 />
               </div>
             </div>
+            )}
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-medium text-[#a1b8cf]">
-                  Senha
+                  {mode === 'recovery' ? 'Nova senha' : 'Senha'}
                 </label>
                 {mode === 'login' && (
                   <button
                     type="button"
-                    onClick={() => {
-                      alert('Para redefinir sua senha, você pode usar a senha padrão de recuperação ou criar uma nova conta.');
-                    }}
+                    disabled={isLoading}
+                    onClick={handleForgotPassword}
                     className="text-[11px] text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
                   >
                     Esqueceu a senha?
@@ -290,6 +230,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  autoComplete={mode === 'recovery' ? 'new-password' : 'current-password'}
                   className="w-full pl-10 pr-10 py-2.5 bg-[#050c14] border border-[#1b344d] rounded-xl text-xs text-white placeholder-[#506780] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 transition-colors"
                 />
                 <button
@@ -302,10 +243,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
               </div>
             </div>
 
-            {mode === 'register' && (
+            {mode === 'recovery' && (
               <div>
                 <label className="block text-xs font-medium text-[#a1b8cf] mb-1.5">
-                  Confirmar Senha
+                  Confirmar nova senha
                 </label>
                 <div className="relative">
                   <KeyRound size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#607994]" />
@@ -320,29 +261,6 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                 </div>
               </div>
             )}
-
-            <div className="flex items-center justify-between pt-1">
-              <label className="flex items-center gap-2 cursor-pointer text-xs text-[#8ca4bd]">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-[#1b344d] bg-[#050c14] text-blue-500 focus:ring-0 cursor-pointer"
-                />
-                <span>Lembrar de mim</span>
-              </label>
-
-              {/* Quick autofill for Kohari admin */}
-              <button
-                type="button"
-                onClick={handleQuickDemoAdmin}
-                className="text-[11px] text-[#718aa3] hover:text-cyan-400 transition-colors flex items-center gap-1 cursor-pointer"
-                title="Preencher credenciais padrão"
-              >
-                <Sparkles size={11} className="text-cyan-400" />
-                <span>Preencher admin</span>
-              </button>
-            </div>
 
             <button
               type="submit"
@@ -361,7 +279,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                 </>
               ) : (
                 <>
-                  <span>Criar Conta e Acessar</span>
+                  <span>Salvar nova senha</span>
                   <ArrowRight size={15} />
                 </>
               )}

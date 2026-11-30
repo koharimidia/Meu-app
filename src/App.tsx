@@ -27,7 +27,7 @@ import {
   setLocal,
   supabase,
 } from './lib/supabase';
-import { getActiveUser, signOutUser } from './lib/auth';
+import { getActiveUser, signOutUser, toAuthUser } from './lib/auth';
 import { AuthView } from './components/AuthView';
 import { fetchSheetExpenses, SheetFetchResult } from './lib/googleSheets';
 import {
@@ -49,6 +49,7 @@ import { todayISO, formatMoney } from './lib/formatters';
 export default function App() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
 
   const [currentView, setCurrentView] = useState<NavView>('home');
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -167,16 +168,14 @@ export default function App() {
 
     checkInitialAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
       if (session?.user) {
-        const u: AuthUser = {
-          id: session.user.id,
-          email: session.user.email || 'usuario@central.com',
-          name: session.user.user_metadata?.name || session.user.email?.split('@')[0],
-          role: 'Administrador',
-          provider: 'supabase',
-        };
-        setCurrentUser(u);
+        const u = toAuthUser(session.user);
+        // Evita recarregar tudo quando só o token é renovado.
+        setCurrentUser((prev) => (prev?.id === u.id ? prev : u));
       } else if (event === 'SIGNED_OUT') {
         setCurrentUser(null);
       }
@@ -649,10 +648,17 @@ export default function App() {
     );
   }
 
-  if (!currentUser) {
+  if (!currentUser || isPasswordRecovery) {
     return (
       <>
-        <AuthView onLoginSuccess={handleLoginSuccess} />
+        <AuthView
+          onLoginSuccess={handleLoginSuccess}
+          recoveryMode={isPasswordRecovery}
+          onPasswordUpdated={() => {
+            setIsPasswordRecovery(false);
+            showToast('Senha atualizada com sucesso', 'success');
+          }}
+        />
         {toast.message && (
           <Toast
             message={toast.message}

@@ -1,4 +1,5 @@
 import { extractTextFromPdfBuffer, parseBrazilianInvoiceText } from './pdfLocalExtractor';
+import { getAccessToken } from './auth';
 
 export interface ExtractedInvoiceData {
   number: string;
@@ -80,10 +81,12 @@ export async function extractInvoiceFromFile(file: File): Promise<ExtractInvoice
 
   // 3. Try backend Gemini API first; if unavailable, missing key, or fails, use local parser
   try {
+    const token = await getAccessToken();
     const response = await fetch('/api/invoice/extract', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
         fileBase64: base64Data,
