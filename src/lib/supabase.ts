@@ -6,151 +6,70 @@ export const SUPABASE_KEY = 'sb_publishable_kfAWc8CtwymUsD5sNVNN9A_FJUKNke7';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Seed fallback data to ensure smooth initial experience
-const SEED_TASKS: Task[] = [
-  { id: 't-1', title: 'Enviar proposta comercial para Cliente Vanguarda', due: new Date().toISOString().slice(0, 10), priority: 'Alta', category: 'Trabalho', done: false },
-  { id: 't-2', title: 'Revisar fluxo de caixa e conciliação bancária', due: new Date().toISOString().slice(0, 10), priority: 'Alta', category: 'Financeiro', done: false },
-  { id: 't-3', title: 'Treino de corrida 8km (preparação)', due: new Date().toISOString().slice(0, 10), priority: 'Média', category: 'Esporte', done: false },
-  { id: 't-4', title: 'Alinhar escopo de desenvolvimento do app', due: new Date(Date.now() + 86400000).toISOString().slice(0, 10), priority: 'Média', category: 'Trabalho', done: false },
-  { id: 't-5', title: 'Comprar suprimentos e mercado semanal', due: new Date(Date.now() + 86400000).toISOString().slice(0, 10), priority: 'Baixa', category: 'Família', done: true },
-];
+type Collection = 'tasks' | 'events' | 'finance' | 'clients' | 'invoices';
 
-const SEED_EVENTS: CalendarEvent[] = [
-  { id: 'e-1', title: 'Alinhamento com Diretoria de Marketing', date: new Date().toISOString().slice(0, 10), time: '09:30', category: 'Trabalho' },
-  { id: 'e-2', title: 'Reunião de status e entrega de sprints', date: new Date().toISOString().slice(0, 10), time: '14:00', category: 'Trabalho' },
-  { id: 'e-3', title: 'Consulta Fonoaudiologia', date: new Date().toISOString().slice(0, 10), time: '17:30', category: 'Pessoal' },
-  { id: 'e-4', title: 'Treino de natação / Iron', date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), time: '06:30', category: 'Esporte' },
-  { id: 'e-5', title: 'Jantar em família', date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), time: '20:00', category: 'Família' },
-];
+/**
+ * Colunas que existem em cada tabela do Supabase (ver supabase/*.sql).
+ * Campos fora desta lista são descartados antes de enviar, para um campo extra
+ * não fazer o Supabase recusar o registro inteiro.
+ */
+const COLUMNS: Record<Collection, string[]> = {
+  tasks: ['id', 'title', 'due', 'priority', 'category', 'done', 'created_at'],
+  events: ['id', 'title', 'date', 'time', 'category', 'gcal_id', 'description', 'created_at'],
+  finance: [
+    'id', 'type', 'description', 'value', 'date', 'category', 'status', 'created_at',
+    'is_recurring', 'recurrence_type', 'recurrence_months', 'installment_current', 'installment_total',
+    'recurrence_group_id', 'is_course', 'course_platform', 'course_status', 'course_link', 'course_area',
+  ],
+  clients: ['id', 'clientName', 'company', 'projectTitle', 'value', 'status', 'deadline', 'contact', 'notes', 'createdAt'],
+  invoices: [
+    'id', 'number', 'clientName', 'cnpjCpf', 'description', 'value', 'taxRate', 'netValue',
+    'issueDate', 'dueDate', 'paymentDate', 'status', 'notes', 'sheetLink', 'createdAt',
+  ],
+};
 
-const SEED_FINANCE: FinanceItem[] = [
-  { id: 'f-1', type: 'income', description: 'Consultoria Estratégica Q1', value: 8500, date: `${new Date().getFullYear()}-03-01`, category: 'Trabalho', status: 'paid' },
-  { id: 'f-2', type: 'income', description: 'Desenvolvimento Web - Entrada 50%', value: 6200, date: `${new Date().getFullYear()}-03-05`, category: 'Trabalho', status: 'paid' },
-  { id: 'f-3', type: 'income', description: 'Retainer Mensal - Gestão de Tráfego', value: 3500, date: new Date().toISOString().slice(0, 10), category: 'Trabalho', status: 'pending' },
-  { id: 'f-4', type: 'income', description: 'Entrega Final - Projeto Mobile', value: 5400, date: new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10), category: 'Trabalho', status: 'pending' },
-  { id: 'f-5', type: 'expense', description: 'Assinaturas de Software & Servidores', value: 840, date: `${new Date().getFullYear()}-03-02`, category: 'Trabalho', status: 'paid' },
-  { id: 'f-6', type: 'expense', description: 'Aluguel do Estúdio & Condomínio', value: 2100, date: `${new Date().getFullYear()}-03-04`, category: 'Moradia', status: 'paid' },
-  { id: 'f-7', type: 'expense', description: 'Supermercado & Alimentação', value: 1250, date: `${new Date().getFullYear()}-03-06`, category: 'Alimentação', status: 'paid' },
-  { id: 'f-8', type: 'expense', description: 'Combustível e Estacionamento', value: 380, date: `${new Date().getFullYear()}-03-07`, category: 'Transporte', status: 'paid' },
-];
+/** IDs dos dados de exemplo que versões antigas do app gravavam no navegador. */
+const LEGACY_SEED_IDS = new Set([
+  't-1', 't-2', 't-3', 't-4', 't-5',
+  'e-1', 'e-2', 'e-3', 'e-4', 'e-5',
+  'f-1', 'f-2', 'f-3', 'f-4', 'f-5', 'f-6', 'f-7', 'f-8',
+  'c-1', 'c-2', 'c-3', 'c-4',
+  'nf-001', 'nf-002', 'nf-003', 'nf-004',
+]);
 
-const SEED_CLIENTS: ClientProject[] = [
-  {
-    id: 'c-1',
-    clientName: 'Studio Apex',
-    company: 'Apex Design & Co.',
-    projectTitle: 'Redesenho Portal Institucional & Brand Guide',
-    value: 7800,
-    status: 'em_andamento',
-    deadline: new Date(Date.now() + 86400000 * 12).toISOString().slice(0, 10),
-    contact: 'contato@apexstudio.com',
-    notes: 'Briefing aprovado, prototipando telas no Figma.',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'c-2',
-    clientName: 'Dra. Beatriz Cunha',
-    company: 'Clínica Odonto Vida',
-    projectTitle: 'Campanha de Tráfego Pago & Captação',
-    value: 3500,
-    status: 'negociacao',
-    deadline: new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 10),
-    contact: 'dra.beatriz@odontovida.com.br',
-    notes: 'Aguardando aprovação da verba mensal de anúncios.',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'c-3',
-    clientName: 'Nexus Tech Logistics',
-    company: 'Nexus Logística',
-    projectTitle: 'Desenvolvimento de Dashboard em Tempo Real',
-    value: 12500,
-    status: 'proposta',
-    deadline: new Date(Date.now() + 86400000 * 20).toISOString().slice(0, 10),
-    contact: 'roberto@nexustech.io',
-    notes: 'Proposta técnica enviada, aguardando reunião de alinhamento.',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'c-4',
-    clientName: 'Kallos Fitness',
-    company: 'Academia Kallos',
-    projectTitle: 'Landing Page de Matrículas e Integração WhatsApp',
-    value: 2800,
-    status: 'concluido',
-    deadline: new Date(Date.now() - 86400000 * 5).toISOString().slice(0, 10),
-    contact: 'gerencia@kallosfit.com',
-    notes: 'Entregue com sucesso e homologado pelo cliente.',
-    createdAt: new Date().toISOString()
+function toRow(collection: Collection, item: any): Record<string, any> {
+  const row: Record<string, any> = {};
+  for (const col of COLUMNS[collection]) {
+    if (item[col] !== undefined) row[col] = item[col];
   }
-];
+  return row;
+}
 
-const SEED_INVOICES: InvoiceNF[] = [
-  {
-    id: 'nf-001',
-    number: '001',
-    clientName: 'Studio Apex',
-    cnpjCpf: '32.485.912/0001-44',
-    description: 'Desenvolvimento Portal Institucional e Brand Guide',
-    value: 7800,
-    taxRate: 6,
-    netValue: 7332,
-    issueDate: '2026-08-15',
-    dueDate: '2026-08-20',
-    paymentDate: '2026-08-20',
-    status: 'paga',
-    notes: 'Liquidado via PIX empresarial. NF arquivada.',
-    createdAt: new Date('2026-08-15').toISOString(),
-  },
-  {
-    id: 'nf-002',
-    number: '002',
-    clientName: 'Nexus Tech Logistics',
-    cnpjCpf: '18.392.109/0001-88',
-    description: 'Consultoria Técnica & Desenvolvimento Dashboard Tempo Real',
-    value: 12500,
-    taxRate: 6,
-    netValue: 11750,
-    issueDate: '2026-09-01',
-    dueDate: '2026-09-20',
-    status: 'emitida',
-    notes: 'Boleto bancário gerado com vencimento dia 20/09.',
-    createdAt: new Date('2026-09-01').toISOString(),
-  },
-  {
-    id: 'nf-003',
-    number: '003',
-    clientName: 'Dra. Beatriz Cunha',
-    cnpjCpf: '45.109.832/0001-20',
-    description: 'Campanha de Tráfego Pago & Otimização de Conversão',
-    value: 3500,
-    taxRate: 6,
-    netValue: 3290,
-    issueDate: '2026-09-05',
-    dueDate: '2026-09-18',
-    status: 'emitida',
-    notes: 'Aguardando repasse conforme contrato mensal.',
-    createdAt: new Date('2026-09-05').toISOString(),
-  },
-  {
-    id: 'nf-004',
-    number: '004',
-    clientName: 'Drone Sesc 14 Bis',
-    cnpjCpf: '03.882.193/0001-77',
-    description: 'Captação aérea em 4K e pós-produção audiovisual',
-    value: 4200,
-    taxRate: 6,
-    netValue: 3948,
-    issueDate: '2026-09-10',
-    dueDate: '2026-09-11',
-    paymentDate: '2026-09-11',
-    status: 'paga',
-    notes: 'Pagamento confirmado e compensado hoje.',
-    createdAt: new Date('2026-09-10').toISOString(),
+function reportSyncError(collection: Collection, message: string) {
+  console.warn(`[sync] ${collection}: ${message}`);
+  try {
+    window.dispatchEvent(new CustomEvent('central:sync-error', { detail: { collection, message } }));
+  } catch {
+    // ignore
   }
-];
+}
 
-// LocalStorage helpers
+function normalize(collection: Collection, rows: any[]): any[] {
+  if (collection === 'finance' || collection === 'clients') {
+    return rows.map((x) => ({ ...x, value: Number(x.value || 0) }));
+  }
+  if (collection === 'invoices') {
+    return rows.map((x) => ({
+      ...x,
+      value: Number(x.value || 0),
+      taxRate: x.taxRate != null ? Number(x.taxRate) : undefined,
+      netValue: x.netValue != null ? Number(x.netValue) : undefined,
+    }));
+  }
+  return rows;
+}
+
+// LocalStorage helpers (cópia offline do que veio da nuvem)
 export function getLocal<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(`central_${key}`);
@@ -168,198 +87,83 @@ export function setLocal<T>(key: string, data: T): void {
   }
 }
 
+function getLocalItems(collection: Collection): any[] {
+  const items = getLocal<any[]>(collection, []);
+  return Array.isArray(items) ? items.filter((x) => x && x.id && !LEGACY_SEED_IDS.has(x.id)) : [];
+}
+
+/**
+ * Carrega uma coleção do Supabase. Se a nuvem estiver vazia mas este navegador
+ * tiver dados salvos (de antes da sincronização funcionar), envia esses dados
+ * para a nuvem uma única vez.
+ */
+async function loadCollection(collection: Collection): Promise<{ items: any[]; ok: boolean }> {
+  const local = getLocalItems(collection);
+  const { data, error } = await supabase.from(collection).select('*');
+
+  if (error) {
+    reportSyncError(collection, error.message);
+    return { items: local, ok: false };
+  }
+
+  if (data && data.length > 0) {
+    const items = normalize(collection, data);
+    setLocal(collection, items);
+    return { items, ok: true };
+  }
+
+  if (local.length > 0) {
+    const { error: upErr } = await supabase.from(collection).upsert(local.map((x) => toRow(collection, x)));
+    if (upErr) reportSyncError(collection, `falha ao enviar dados locais: ${upErr.message}`);
+  }
+  setLocal(collection, local);
+  return { items: local, ok: true };
+}
+
 export async function fetchAllData() {
-  let tasks: Task[] = getLocal('tasks', SEED_TASKS);
-  let events: CalendarEvent[] = getLocal('events', SEED_EVENTS);
-  let finance: FinanceItem[] = getLocal('finance', SEED_FINANCE);
-  let clients: ClientProject[] = getLocal('clients', SEED_CLIENTS);
-  let invoices: InvoiceNF[] = getLocal('invoices', SEED_INVOICES);
-  let isConnected = true;
+  const [tasks, events, finance, clients, invoices] = await Promise.all([
+    loadCollection('tasks'),
+    loadCollection('events'),
+    loadCollection('finance'),
+    loadCollection('clients'),
+    loadCollection('invoices'),
+  ]);
 
-  // 1. Fetch from centralized server persistent store (shared across all devices)
-  try {
-    const res = await fetch('/api/data');
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data) {
-        const d = json.data;
-        const serverHasData =
-          (d.tasks && d.tasks.length > 0) ||
-          (d.finance && d.finance.length > 0) ||
-          (d.events && d.events.length > 0);
-
-        if (serverHasData) {
-          tasks = d.tasks || [];
-          events = d.events || [];
-          finance = (d.finance || []).map((x: any) => ({ ...x, value: Number(x.value || 0) }));
-          clients = d.clients || [];
-          invoices = (d.invoices || []).map((x: any) => ({
-            ...x,
-            value: Number(x.value || 0),
-            taxRate: x.taxRate ? Number(x.taxRate) : undefined,
-            netValue: x.netValue ? Number(x.netValue) : undefined,
-          }));
-
-          setLocal('tasks', tasks);
-          setLocal('events', events);
-          setLocal('finance', finance);
-          setLocal('clients', clients);
-          setLocal('invoices', invoices);
-          return { tasks, events, finance, clients, invoices, isConnected: true };
-        } else {
-          // Initialize server with seed/local data so other devices receive it
-          await fetch('/api/data', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tasks, events, finance, clients, invoices }),
-          }).catch(() => {});
-        }
-      }
-    }
-  } catch (serverErr) {
-    console.warn('Server storage fetch error, attempting Supabase/local fallback:', serverErr);
-  }
-
-  // 2. Secondary fallback attempt with Supabase (if configured)
-  try {
-    const [tRes, eRes, fRes, cRes, iRes] = await Promise.allSettled([
-      supabase.from('tasks').select('*'),
-      supabase.from('events').select('*'),
-      supabase.from('finance').select('*'),
-      supabase.from('clients').select('*'),
-      supabase.from('invoices').select('*'),
-    ]);
-
-    if (tRes.status === 'fulfilled' && !tRes.value.error && tRes.value.data?.length) {
-      tasks = tRes.value.data as Task[];
-      setLocal('tasks', tasks);
-    }
-    if (eRes.status === 'fulfilled' && !eRes.value.error && eRes.value.data?.length) {
-      events = eRes.value.data as CalendarEvent[];
-      setLocal('events', events);
-    }
-    if (fRes.status === 'fulfilled' && !fRes.value.error && fRes.value.data?.length) {
-      finance = (fRes.value.data as FinanceItem[]).map((x) => ({ ...x, value: Number(x.value || 0) }));
-      setLocal('finance', finance);
-    }
-    if (cRes.status === 'fulfilled' && !cRes.value.error && cRes.value.data?.length) {
-      clients = cRes.value.data as ClientProject[];
-      setLocal('clients', clients);
-    }
-    if (iRes.status === 'fulfilled' && !iRes.value.error && iRes.value.data?.length) {
-      invoices = (iRes.value.data as InvoiceNF[]).map((x) => ({
-        ...x,
-        value: Number(x.value || 0),
-        taxRate: x.taxRate ? Number(x.taxRate) : undefined,
-        netValue: x.netValue ? Number(x.netValue) : undefined,
-      }));
-      setLocal('invoices', invoices);
-    }
-  } catch {
-    // Keep local/server data
-  }
-
-  return { tasks, events, finance, clients, invoices, isConnected };
+  return {
+    tasks: tasks.items as Task[],
+    events: events.items as CalendarEvent[],
+    finance: finance.items as FinanceItem[],
+    clients: clients.items as ClientProject[],
+    invoices: invoices.items as InvoiceNF[],
+    isConnected: [tasks, events, finance, clients, invoices].every((r) => r.ok),
+  };
 }
 
-async function persistItemToServer(collection: string, item: any, isDelete: boolean = false) {
+async function saveItem(collection: Collection, item: any) {
   try {
-    await fetch('/api/data/item', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ collection, item, isDelete }),
-    });
-  } catch (e) {
-    console.warn(`Failed to persist ${collection} item to server:`, e);
+    const { error } = await supabase.from(collection).upsert(toRow(collection, item));
+    if (error) reportSyncError(collection, error.message);
+  } catch (err: any) {
+    reportSyncError(collection, err?.message || 'erro de conexão');
   }
 }
 
-export async function saveTask(task: Task) {
-  persistItemToServer('tasks', task, false);
+async function deleteItem(collection: Collection, id: string) {
   try {
-    await supabase.from('tasks').upsert(task);
-  } catch {
-    // Ignore Supabase connection error
+    const { error } = await supabase.from(collection).delete().eq('id', id);
+    if (error) reportSyncError(collection, error.message);
+  } catch (err: any) {
+    reportSyncError(collection, err?.message || 'erro de conexão');
   }
 }
 
-export async function deleteTask(id: string) {
-  persistItemToServer('tasks', id, true);
-  try {
-    await supabase.from('tasks').delete().eq('id', id);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function saveEvent(event: CalendarEvent) {
-  persistItemToServer('events', event, false);
-  try {
-    await supabase.from('events').upsert(event);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function deleteEvent(id: string) {
-  persistItemToServer('events', id, true);
-  try {
-    await supabase.from('events').delete().eq('id', id);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function saveFinance(item: FinanceItem) {
-  persistItemToServer('finance', item, false);
-  try {
-    await supabase.from('finance').upsert(item);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function deleteFinance(id: string) {
-  persistItemToServer('finance', id, true);
-  try {
-    await supabase.from('finance').delete().eq('id', id);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function saveClient(client: ClientProject) {
-  persistItemToServer('clients', client, false);
-  try {
-    await supabase.from('clients').upsert(client);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function deleteClient(id: string) {
-  persistItemToServer('clients', id, true);
-  try {
-    await supabase.from('clients').delete().eq('id', id);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function saveInvoice(invoice: InvoiceNF) {
-  persistItemToServer('invoices', invoice, false);
-  try {
-    await supabase.from('invoices').upsert(invoice);
-  } catch {
-    // Ignore
-  }
-}
-
-export async function deleteInvoice(id: string) {
-  persistItemToServer('invoices', id, true);
-  try {
-    await supabase.from('invoices').delete().eq('id', id);
-  } catch {
-    // Ignore
-  }
-}
+export const saveTask = (task: Task) => saveItem('tasks', task);
+export const deleteTask = (id: string) => deleteItem('tasks', id);
+export const saveEvent = (event: CalendarEvent) => saveItem('events', event);
+export const deleteEvent = (id: string) => deleteItem('events', id);
+export const saveFinance = (item: FinanceItem) => saveItem('finance', item);
+export const deleteFinance = (id: string) => deleteItem('finance', id);
+export const saveClient = (client: ClientProject) => saveItem('clients', client);
+export const deleteClient = (id: string) => deleteItem('clients', id);
+export const saveInvoice = (invoice: InvoiceNF) => saveItem('invoices', invoice);
+export const deleteInvoice = (id: string) => deleteItem('invoices', id);

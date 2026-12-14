@@ -105,6 +105,19 @@ export default function App() {
     }, 2800);
   }, []);
 
+  // Avisa quando algo não conseguiu ser salvo/lido na nuvem (no máximo 1 aviso a cada 30s)
+  useEffect(() => {
+    let lastShown = 0;
+    const onSyncError = () => {
+      const now = Date.now();
+      if (now - lastShown < 30000) return;
+      lastShown = now;
+      showToast('Não foi possível sincronizar com a nuvem. Verifique sua conexão.', 'error');
+    };
+    window.addEventListener('central:sync-error', onSyncError);
+    return () => window.removeEventListener('central:sync-error', onSyncError);
+  }, [showToast]);
+
   const togglePrivacyMode = useCallback(() => {
     setIsPrivacyMode((prev) => {
       const next = !prev;
