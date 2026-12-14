@@ -22,6 +22,7 @@ interface FinanceViewProps {
   onOpenModal: (type: 'finance' | 'course', item?: FinanceItem) => void;
   onDeleteFinance: (id: string) => void;
   onImportSheet?: (files: File[]) => Promise<string>;
+  onToggleReceived?: (item: FinanceItem) => void;
   isPrivacyMode?: boolean;
   onTogglePrivacyMode?: () => void;
 }
@@ -41,6 +42,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   onOpenModal,
   onDeleteFinance,
   onImportSheet,
+  onToggleReceived,
   isPrivacyMode = false,
   onTogglePrivacyMode,
 }) => {
@@ -660,15 +662,30 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                           </span>
                         </td>
                         <td className="py-2.5 px-3">
-                          <span
-                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              pending
-                                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
-                                : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
-                            }`}
-                          >
-                            {pending ? 'Pendente' : isInc ? 'Recebido' : 'Pago'}
-                          </span>
+                          {isInc && onToggleReceived ? (
+                            <button
+                              type="button"
+                              onClick={() => onToggleReceived(item)}
+                              title={pending ? 'Clique para marcar como recebido' : 'Clique para voltar para a receber'}
+                              className={`text-[10px] font-bold px-2 py-1 rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                                pending
+                                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-emerald-500/25 hover:text-emerald-200 hover:border-emerald-400'
+                                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-200'
+                              }`}
+                            >
+                              {pending ? '⏳ A receber' : '✓ Recebido'}
+                            </button>
+                          ) : (
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                pending
+                                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/25'
+                                  : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+                              }`}
+                            >
+                              {pending ? 'Pendente' : isInc ? 'Recebido' : 'Pago'}
+                            </span>
+                          )}
                         </td>
                         <td className={`py-2.5 px-3 font-bold ${isInc ? 'text-emerald-400' : 'text-rose-400'}`}>
                           {isInc ? '+' : '-'} {formatMoney(item.value, isPrivacyMode)}
@@ -736,7 +753,19 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                       <p className="font-semibold text-white truncate">{r.description}</p>
                       <span className="text-[10px] text-[#8194a8]">Venc.: {formatDateBR(r.date)}</span>
                     </div>
-                    <strong className="text-amber-400 shrink-0 font-bold">{formatMoney(r.value, isPrivacyMode)}</strong>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <strong className="text-amber-400 font-bold">{formatMoney(r.value, isPrivacyMode)}</strong>
+                      {onToggleReceived && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleReceived(r)}
+                          title="Marcar como recebido"
+                          className="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                        >
+                          ✓ Recebi
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

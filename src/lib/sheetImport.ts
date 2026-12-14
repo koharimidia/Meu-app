@@ -2,10 +2,16 @@ import { FinanceItem } from '../types';
 import { todayISO } from './formatters';
 
 /**
- * Importa o histórico da planilha "GASTOS DIARIOS" (abas GASTOS DIARIOS e
- * ENTRADAS exportadas como CSV). Os ids são fixos por linha da planilha
+ * Importa a planilha "GASTOS DIARIOS" (abas GASTOS DIARIOS e ENTRADAS
+ * exportadas como CSV):
+ * - GASTOS DIARIOS: só as despesas de GASTOS_YEAR;
+ * - ENTRADAS: só a partir da linha ENTRADAS_FIRST_ROW e só as colunas A, B e C
+ *   (A = data do recebimento; vazia = ainda a receber). Os ids são fixos por linha da planilha
  * (sheet-gd-N / sheet-en-N), então importar de novo atualiza em vez de duplicar.
  */
+
+export const GASTOS_YEAR = 2026;
+export const ENTRADAS_FIRST_ROW = 910;
 
 export function parseCSV(text: string): string[][] {
   const rows: string[][] = [];
@@ -80,6 +86,7 @@ function parseGastos(rows: string[][], today: string): FinanceItem[] {
     if (!date && p) date = iso(+p[1], +p[2], lastYear);
     if (!date || value === null) return;
     lastYear = Number(date.slice(0, 4));
+    if (lastYear !== GASTOS_YEAR) return;
     const desc = (b && b.trim() ? b.trim() : '(sem descrição)') + (d && d.trim() ? ` · ${d.trim()}` : '');
     out.push({
       id: `sheet-gd-${i + 1}`,
@@ -100,66 +107,45 @@ const MONTHS: Record<string, number> = {
   setembro: 9, outubro: 10, novembro: 11, dezembro: 12,
 };
 
-function parseEntradas(rows: string[][], today: string): FinanceItem[] {
+function parseEntradas(rows: string[][]): FinanceItem[] {
   const out: FinanceItem[] = [];
-  let year = 2020;
+  let year: number | null = null;
   let month: number | null = null;
-  const pendingFrom = `${today.slice(0, 4)}-01-01`;
   rows.forEach((r, i) => {
-    if (i < 2) return;
-    const [a, b, c, d] = r;
+    if (i + 1 < ENTRADAS_FIRST_ROW) return;
+    const [a, b, c] = r; // só colunas A, B e C
     const B = (b || '').trim();
-    const vc = money(c);
-    const vd = money(d);
+    const value = money(c);
 
-    // Cabeçalho de mês: "NOVEMBRO", "jan./21", "12/2026"
-    if (!a && B && vc === null && vd === null) {
+    // Cabeçalho de mês: "01/2026"
+    if (!(a || '').trim() && B && value === null) {
       const mm = B.match(/^(\d{2})\/(\d{4})$/);
-      if (mm) { month = +mm[1]; year = +mm[2]; return; }
-      const k = B.toLowerCase().match(/^([a-zç]+)\.?(\/\d+)?$/);
-      if (k && MONTHS[k[1]]) {
-        const nm = MONTHS[k[1]];
-        if (month !== null && nm < month) year++;
-        month = nm;
-      }
+      if (mm) { month = +mm[1]; year = +mm[2]; }
       return;
     }
-    if (/^total$/i.test((a || '').trim()) || /^menos/i.test(B) || !B) return;
+    if (!B || value === null || value === 0 || /^menos/i.test(B) || /^total$/i.test((a || '').trim())) return;
 
-    const blockDate = month ? `${year}-${String(month).padStart(2, '0')}-01` : null;
-    if (vc !== null && vc !== 0) {
-      const date = parseDate(a) || blockDate;
-      if (date) {
-        const pay = d && vd === null && d.trim() ? ` · ${d.trim()}` : '';
-        out.push({
-          id: `sheet-en-${i + 1}`,
-          type: 'income',
-          description: B + pay,
-          value: Math.abs(vc),
-          date,
-          category: 'Trabalho',
-          status: 'paid',
-        });
-      }
-    }
-    // Coluna D com valor = ainda a receber (só do ano atual; antigos ficam de fora).
-    if (vd !== null && vd > 0 && vd < 20000 && blockDate && blockDate >= pendingFrom) {
-      out.push({
-        id: `sheet-en-${i + 1}-r`,
-        type: 'income',
-        description: B,
-        value: vd,
-        date: blockDate,
-        category: 'Trabalho',
-        status: 'pending',
-      });
-    }
+    const received = parseDate(a);
+    const blockDate = year && month ? `${year}-${String(month).padStart(2, '0')}-01` : null;
+    const date = received || blockDate;
+    if (!date) return;
+    out.push({
+      id: `sheet-en-${i + 1}`,
+      type: 'income',
+      description: B,
+      value: Math.abs(value),
+      date,
+      category: 'Trabalho',
+      status: received ? 'paid' : 'pending',
+    });
   });
   return out;
 }
 
 export interface SheetImportResult {
   items: FinanceItem[];
+  /** Prefixos de id cobertos por esta importação (para remover o que saiu da planilha). */
+  prefixes: string[];
   gastos: number;
   entradas: number;
   errors: string[];
@@ -167,16 +153,18 @@ export interface SheetImportResult {
 
 export async function readSheetCsvFiles(files: File[]): Promise<SheetImportResult> {
   const today = todayISO();
-  const result: SheetImportResult = { items: [], gastos: 0, entradas: 0, errors: [] };
+  const result: SheetImportResult = { items: [], prefixes: [], gastos: 0, entradas: 0, errors: [] };
   for (const file of files) {
     const rows = parseCSV(await file.text());
     const title = (rows[0]?.[0] || '').trim().toUpperCase();
     if (title.startsWith('GASTOS DIARIOS')) {
       const items = parseGastos(rows, today);
+      result.prefixes.push('sheet-gd-');
       result.gastos += items.length;
       result.items.push(...items);
     } else if (title.startsWith('ENTRADAS')) {
-      const items = parseEntradas(rows, today);
+      const items = parseEntradas(rows);
+      result.prefixes.push('sheet-en-');
       result.entradas += items.length;
       result.items.push(...items);
     } else {

@@ -20,6 +20,7 @@ import {
   deleteEvent,
   saveFinance,
   saveFinanceBulk,
+  deleteFinanceBulk,
   deleteFinance,
   saveClient,
   deleteClient,
@@ -438,10 +439,29 @@ export default function App() {
     if (res.items.length === 0) {
       return res.errors.join(' · ') || 'Nenhum lançamento encontrado nos arquivos.';
     }
-    const err = await saveFinanceBulk(res.items);
+    const current = new Map<string, FinanceItem>(finance.map((f) => [f.id, f]));
+    const isPendingStatus = (s?: string) => ['pending', 'pendente', 'a receber'].includes((s || '').toLowerCase().trim());
+    // Se já foi marcado como recebido/pago no app, não volta para pendente.
+    const items = res.items.map((it) => {
+      const old = current.get(it.id);
+      return old && isPendingStatus(it.status) && !isPendingStatus(old.status)
+        ? { ...it, status: old.status, date: old.date }
+        : it;
+    });
+    const err = await saveFinanceBulk(items);
     if (err) return `Erro ao salvar na nuvem: ${err}`;
-    const byId = new Map<string, FinanceItem>(finance.map((f) => [f.id, f]));
-    res.items.forEach((it) => byId.set(it.id, it));
+    // Remove linhas importadas antes que não fazem mais parte da planilha/filtro.
+    const keep = new Set(items.map((it) => it.id));
+    const stale = finance
+      .filter((f) => res.prefixes.some((p) => f.id.startsWith(p)) && !keep.has(f.id))
+      .map((f) => f.id);
+    if (stale.length) {
+      const delErr = await deleteFinanceBulk(stale);
+      if (delErr) return `Erro ao remover lançamentos antigos: ${delErr}`;
+    }
+    const staleSet = new Set(stale);
+    const byId = new Map<string, FinanceItem>(finance.filter((f) => !staleSet.has(f.id)).map((f) => [f.id, f]));
+    items.forEach((it) => byId.set(it.id, it));
     const next = Array.from(byId.values());
     setFinance(next);
     setLocal('finance', next);
@@ -449,7 +469,20 @@ export default function App() {
     if (res.gastos) parts.push(`${res.gastos} gastos`);
     if (res.entradas) parts.push(`${res.entradas} entradas`);
     showToast('Planilha importada ✓');
-    return `Importados ${parts.join(' e ')} da planilha.` + (res.errors.length ? ` Avisos: ${res.errors.join(' · ')}` : '');
+    if (stale.length) parts.push(`${stale.length} removidos`);
+    return `Importados ${parts.join(', ')} da planilha.` + (res.errors.length ? ` Avisos: ${res.errors.join(' · ')}` : '');
+  };
+
+  const handleToggleReceived = async (item: FinanceItem) => {
+    const pending = ['pending', 'pendente', 'a receber'].includes((item.status || '').toLowerCase().trim());
+    const updated: FinanceItem = pending
+      ? { ...item, status: 'paid', date: todayISO() }
+      : { ...item, status: 'pending' };
+    const next = finance.map((f) => (f.id === item.id ? updated : f));
+    setFinance(next);
+    setLocal('finance', next);
+    await saveFinance(updated);
+    showToast(pending ? 'Marcado como recebido ✓' : 'Voltou para a receber');
   };
 
   const handleDeleteFinance = async (id: string) => {
@@ -837,6 +870,7 @@ export default function App() {
               onOpenModal={(type, item) => setModalState({ isOpen: true, type, editItem: item || null })}
               onDeleteFinance={handleDeleteFinance}
               onImportSheet={handleImportSheet}
+              onToggleReceived={handleToggleReceived}
               isPrivacyMode={isPrivacyMode}
               onTogglePrivacyMode={togglePrivacyMode}
             />
