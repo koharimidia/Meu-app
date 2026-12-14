@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { readNfseFiles } from '../lib/nfseXml';
+import { MeiLimitCard } from './MeiLimitCard';
 import { InvoiceNF, InvoiceStatus } from '../types';
 import { formatMoney, formatDateBR, todayISO } from '../lib/formatters';
 import { extractInvoiceFromFile, ExtractedInvoiceData } from '../lib/invoiceReader';
@@ -481,6 +482,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Teto anual do MEI */}
+      <MeiLimitCard
+        invoices={invoices}
+        year={yearFilter !== 'all' ? Number(yearFilter) : new Date().getFullYear()}
+        isPrivacyMode={isPrivacyMode}
+      />
 
       {/* Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
