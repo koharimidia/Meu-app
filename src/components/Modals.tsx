@@ -764,102 +764,45 @@ export const Modals: React.FC<ModalsProps> = ({
               />
             </div>
 
-            {/* Categoria com Abas Rápidas: Doação, Custos de Trabalho, Cursos, e Outras */}
+            {/* Categoria: todas visíveis como botões */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="block text-[#91a5b8] font-medium text-xs">
-                  Categoria:{' '}
-                  <span className="text-white font-semibold">
-                    {finCategory === 'Custos de Trabalho' ? 'Custos de Trabalho' : finCategory}
-                  </span>
-                </label>
-                <span className="text-[10px] text-[#698298]">Abas de seleção rápida</span>
-              </div>
+              <label className="block text-[#91a5b8] font-medium text-xs">
+                Categoria: <span className="text-white font-semibold">{finCategory}</span>
+              </label>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {/* Aba Doação */}
-                <button
-                  type="button"
-                  id="cat-tab-doacao"
-                  onClick={() => {
-                    setFinCategory('Doação');
-                    setFinType('expense');
-                  }}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
-                    finCategory === 'Doação'
-                      ? 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/30 font-bold'
-                      : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
-                  }`}
-                >
-                  <HeartHandshake size={14} className={finCategory === 'Doação' ? 'text-white' : 'text-pink-400'} />
-                  <span>Doação</span>
-                </button>
-
-                {/* Aba Custos de Trabalho */}
-                <button
-                  type="button"
-                  id="cat-tab-custos-trabalho"
-                  onClick={() => {
-                    setFinCategory('Custos de Trabalho');
-                    setFinType('expense');
-                  }}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
-                    finCategory === 'Custos de Trabalho'
-                      ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-600/30 font-bold'
-                      : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
-                  }`}
-                >
-                  <Briefcase size={14} className={finCategory === 'Custos de Trabalho' ? 'text-white' : 'text-indigo-400'} />
-                  <span className="truncate">Custos Trabalho</span>
-                </button>
-
-                {/* Aba Cursos */}
-                <button
-                  type="button"
-                  id="cat-tab-cursos"
-                  onClick={() => {
-                    setFinCategory('Cursos');
-                    setFinType('expense');
-                  }}
-                  className={`py-2 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
-                    finCategory === 'Cursos'
-                      ? 'bg-cyan-600 text-white border-cyan-400 shadow-md shadow-cyan-600/30 font-bold'
-                      : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
-                  }`}
-                >
-                  <GraduationCap size={14} className={finCategory === 'Cursos' ? 'text-white' : 'text-cyan-400'} />
-                  <span>Cursos</span>
-                </button>
-
-                {/* Seletor Outras Categorias */}
-                <div className="relative">
-                  <select
-                    value={['Doação', 'Custos de Trabalho', 'Cursos'].includes(finCategory) ? '' : finCategory}
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        setFinCategory(e.target.value);
-                      }
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                {[
+                  { value: 'Doação', label: 'Doação', icon: '🤲', active: 'bg-pink-600 border-pink-400 shadow-pink-600/30', expense: true },
+                  { value: 'Custos de Trabalho', label: 'Custos Trabalho', icon: '💼', active: 'bg-indigo-600 border-indigo-400 shadow-indigo-600/30', expense: true },
+                  { value: 'Cursos', label: 'Cursos', icon: '🎓', active: 'bg-cyan-600 border-cyan-400 shadow-cyan-600/30', expense: true },
+                  { value: 'Trabalho', label: 'Trabalho', icon: '🎬', active: 'bg-blue-600 border-blue-400 shadow-blue-600/30' },
+                  { value: 'Alimentação', label: 'Alimentação', icon: '🍽️', active: 'bg-orange-600 border-orange-400 shadow-orange-600/30' },
+                  { value: 'Transporte', label: 'Transporte', icon: '🚗', active: 'bg-amber-600 border-amber-400 shadow-amber-600/30' },
+                  { value: 'Moradia', label: 'Moradia', icon: '🏠', active: 'bg-emerald-600 border-emerald-400 shadow-emerald-600/30' },
+                  { value: 'Esporte', label: 'Esporte', icon: '⚽', active: 'bg-lime-600 border-lime-400 shadow-lime-600/30' },
+                  { value: 'Lazer', label: 'Lazer', icon: '🎉', active: 'bg-fuchsia-600 border-fuchsia-400 shadow-fuchsia-600/30' },
+                  { value: 'Pessoal', label: 'Pessoal', icon: '👤', active: 'bg-violet-600 border-violet-400 shadow-violet-600/30' },
+                  { value: 'Financeiro', label: 'Financeiro', icon: '🏦', active: 'bg-teal-600 border-teal-400 shadow-teal-600/30' },
+                  { value: 'Outros', label: 'Outros', icon: '📦', active: 'bg-slate-600 border-slate-400 shadow-slate-600/30' },
+                ].map((cat) => (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => {
+                      setFinCategory(cat.value);
+                      if (cat.expense) setFinType('expense');
                     }}
-                    className={`w-full h-full py-2 px-2 rounded-xl text-xs font-semibold border outline-none transition-all cursor-pointer ${
-                      !['Doação', 'Custos de Trabalho', 'Cursos'].includes(finCategory)
-                        ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30 font-bold'
-                        : 'bg-[#07131f] text-[#8194a8] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
+                    aria-pressed={finCategory === cat.value}
+                    className={`py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                      finCategory === cat.value
+                        ? `${cat.active} text-white shadow-md font-bold`
+                        : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
                     }`}
                   >
-                    <option value="" disabled className="bg-[#0a1622] text-[#8194a8]">
-                      + Outras...
-                    </option>
-                    <option value="Trabalho" className="bg-[#0a1622] text-white">Trabalho (Geral / Job)</option>
-                    <option value="Alimentação" className="bg-[#0a1622] text-white">Alimentação</option>
-                    <option value="Transporte" className="bg-[#0a1622] text-white">Transporte</option>
-                    <option value="Moradia" className="bg-[#0a1622] text-white">Moradia</option>
-                    <option value="Esporte" className="bg-[#0a1622] text-white">Esporte</option>
-                    <option value="Lazer" className="bg-[#0a1622] text-white">Lazer</option>
-                    <option value="Pessoal" className="bg-[#0a1622] text-white">Pessoal</option>
-                    <option value="Financeiro" className="bg-[#0a1622] text-white">Financeiro</option>
-                    <option value="Outros" className="bg-[#0a1622] text-white">Outros</option>
-                  </select>
-                </div>
+                    <span aria-hidden="true">{cat.icon}</span>
+                    <span className="truncate">{cat.label}</span>
+                  </button>
+                ))}
               </div>
 
               {/* Sugestões e campos contextuais para Doação */}
