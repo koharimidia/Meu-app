@@ -28,9 +28,7 @@ import {
   supabase,
 } from './lib/supabase';
 import { getActiveUser, signOutUser, toAuthUser } from './lib/auth';
-import { AuthView } from './components/AuthView';
-import { MeiLimitCard } from './components/MeiLimitCard';
-import { fetchSheetExpenses, SheetFetchResult } from './lib/googleSheets';
+import { AuthView } from './components/AuthView';import { fetchSheetExpenses, SheetFetchResult } from './lib/googleSheets';
 import {
   initGoogleApis,
   requestCalendarAuth,
@@ -770,11 +768,6 @@ export default function App() {
       {/* Main Content Area */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto p-4 md:p-7">
         {/* Active View */}
-        {currentView === 'home' && (
-          <div className="mb-5">
-            <MeiLimitCard invoices={invoices} year={new Date().getFullYear()} isPrivacyMode={isPrivacyMode} />
-          </div>
-        )}
         {currentView === 'home' && (
           <HomeView
             tasks={filteredTasks}
