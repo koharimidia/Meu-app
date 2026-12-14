@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { FinanceItem } from '../types';
-import { formatMoney, formatDateBR, toISODate } from '../lib/formatters';
+import { formatMoney, formatDateBR, toISODate, todayISO } from '../lib/formatters';
 import {
   DollarSign,
   Plus,
@@ -196,9 +196,14 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   }
 
   // Summary for current filtered period
-  const periodIncome = filtered
-    .filter((f) => f.type === 'income')
-    .reduce((acc, f) => acc + Number(f.value || 0), 0);
+  const sumValues = (items: FinanceItem[]) => items.reduce((acc, f) => acc + Number(f.value || 0), 0);
+  const todayStr = todayISO();
+  const periodIncomeItems = filtered.filter((f) => f.type === 'income');
+  const periodReceived = sumValues(periodIncomeItems.filter((f) => isPaid(f.status)));
+  const periodPendingItems = periodIncomeItems.filter((f) => isPending(f.status));
+  const periodOverdue = sumValues(periodPendingItems.filter((f) => toISODate(f.date) < todayStr));
+  const periodToReceive = sumValues(periodPendingItems.filter((f) => toISODate(f.date) >= todayStr));
+  const periodIncome = periodReceived;
 
   const periodExpense = filtered
     .filter((f) => f.type === 'expense')
@@ -512,7 +517,13 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                 <span>No Período:</span>
               </span>
               <span className="text-emerald-400 font-medium">
-                Entradas: <strong>{formatMoney(periodIncome, isPrivacyMode)}</strong>
+                Recebido: <strong>{formatMoney(periodReceived, isPrivacyMode)}</strong>
+              </span>
+              <span className="text-amber-300 font-medium">
+                A receber: <strong>{formatMoney(periodToReceive, isPrivacyMode)}</strong>
+              </span>
+              <span className="text-orange-400 font-medium">
+                Atrasados: <strong>{formatMoney(periodOverdue, isPrivacyMode)}</strong>
               </span>
               <span className="text-rose-400 font-medium">
                 Despesas: <strong>{formatMoney(periodExpense, isPrivacyMode)}</strong>
@@ -751,7 +762,10 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-white truncate">{r.description}</p>
-                      <span className="text-[10px] text-[#8194a8]">Venc.: {formatDateBR(r.date)}</span>
+                      <span className={`text-[10px] ${toISODate(r.date) < todayStr ? 'text-orange-400 font-semibold' : 'text-[#8194a8]'}`}>
+                        Venc.: {formatDateBR(r.date)}
+                        {toISODate(r.date) < todayStr && ' · atrasado'}
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <strong className="text-amber-400 font-bold">{formatMoney(r.value, isPrivacyMode)}</strong>
