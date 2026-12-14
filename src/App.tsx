@@ -150,7 +150,14 @@ export default function App() {
       setFinance(data.finance);
       setClients(data.clients);
       setInvoices(data.invoices || []);
-      setInvestGoals(data.investGoals || []);
+      // Renomeia a meta antiga "Reserva de emergência" (mesmo id) uma única vez.
+      const goals = (data.investGoals || []).map((g) =>
+        g.id === 'goal-reserva' && g.name === 'Reserva de emergência' ? { ...g, name: 'Investimento da família' } : g
+      );
+      setInvestGoals(goals);
+      goals
+        .filter((g, i) => g !== (data.investGoals || [])[i])
+        .forEach((g) => saveInvestGoal(g));
       setInvestEntries(data.investEntries || []);
       setIsSupabaseConnected(data.isConnected);
     } catch (err) {

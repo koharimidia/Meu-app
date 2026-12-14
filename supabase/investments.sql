@@ -22,7 +22,7 @@ create index if not exists invest_entries_goal_idx on public.invest_entries ("go
 
 -- As quatro metas iniciais (meta começa em zero).
 insert into public.invest_goals ("id", "name", "position") values
-  ('goal-reserva', 'Reserva de emergência', 1),
+  ('goal-reserva', 'Investimento da família', 1),
   ('goal-viagem', 'Viagem', 2),
   ('goal-equipamentos', 'Investimento em equipamentos', 3),
   ('goal-pessoal', 'Investimentos pessoais', 4)

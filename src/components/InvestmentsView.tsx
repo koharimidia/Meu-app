@@ -6,14 +6,14 @@ import { EquipmentPaybackCard, EQUIPMENT_GOAL_ID } from './EquipmentPaybackCard'
 
 /** Metas que aparecem mesmo antes de existir algo salvo na nuvem. */
 export const DEFAULT_INVEST_GOALS: InvestGoal[] = [
-  { id: 'goal-reserva', name: 'Reserva de emergência', goal: 0, position: 1 },
+  { id: 'goal-reserva', name: 'Investimento da família', goal: 0, position: 1 },
   { id: 'goal-viagem', name: 'Viagem', goal: 0, position: 2 },
   { id: 'goal-equipamentos', name: 'Investimento em equipamentos', goal: 0, position: 3 },
   { id: 'goal-pessoal', name: 'Investimentos pessoais', goal: 0, position: 4 },
 ];
 
 const GOAL_STYLE: Record<string, { icon: string; accent: string }> = {
-  'goal-reserva': { icon: '🛟', accent: 'text-cyan-300' },
+  'goal-reserva': { icon: '👨‍👩‍👧', accent: 'text-cyan-300' },
   'goal-viagem': { icon: '✈️', accent: 'text-sky-300' },
   'goal-equipamentos': { icon: '🎥', accent: 'text-violet-300' },
   'goal-pessoal': { icon: '📈', accent: 'text-emerald-300' },
