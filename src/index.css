@@ -24,3 +24,29 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ---------- Celular ---------- */
+/* Campos de data do iPhone não estouram a largura do formulário */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.25rem;
+}
+
+/* iPhone dá zoom ao tocar em campos com fonte menor que 16px */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Botões de salvar ficam acima da barra do iPhone */
+.modal-actions {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

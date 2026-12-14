@@ -296,6 +296,16 @@ export const Modals: React.FC<ModalsProps> = ({
     }
   }, [isOpen, type, editItem, isGcalConnected]);
 
+  // Trava a rolagem da página de trás enquanto a janela está aberta (celular).
+  useEffect(() => {
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
+
   if (!isOpen || !type) return null;
 
   const handleSubmitTask = (e: React.FormEvent) => {
@@ -546,9 +556,9 @@ export const Modals: React.FC<ModalsProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150"
+      className="fixed inset-0 bg-black/70 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 z-50 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
     >
-      <div className="w-full max-w-lg bg-[#0a1622] border border-[#284258] rounded-2xl shadow-2xl p-6 text-[#eef5fb]">
+      <div className="w-full max-w-lg my-auto bg-[#0a1622] border border-[#284258] rounded-2xl shadow-2xl p-4 sm:p-6 text-[#eef5fb]">
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[#183147]">
           <div className="flex items-center gap-2">
@@ -631,7 +641,7 @@ export const Modals: React.FC<ModalsProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#183147]">
+            <div className="modal-actions sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#0a1622] flex items-center justify-end gap-2 border-t border-[#183147]">
               <button
                 type="button"
                 onClick={onClose}
@@ -715,7 +725,7 @@ export const Modals: React.FC<ModalsProps> = ({
               </label>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#183147]">
+            <div className="modal-actions sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#0a1622] flex items-center justify-end gap-2 border-t border-[#183147]">
               <button
                 type="button"
                 onClick={onClose}
@@ -1040,7 +1050,7 @@ export const Modals: React.FC<ModalsProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#183147]">
+            <div className="modal-actions sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#0a1622] flex items-center justify-end gap-2 border-t border-[#183147]">
               <button
                 type="button"
                 onClick={onClose}
@@ -1248,7 +1258,7 @@ export const Modals: React.FC<ModalsProps> = ({
               </label>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#183147]">
+            <div className="modal-actions sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#0a1622] flex items-center justify-end gap-2 border-t border-[#183147]">
               <button
                 type="button"
                 onClick={onClose}
@@ -1370,7 +1380,7 @@ export const Modals: React.FC<ModalsProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#183147]">
+            <div className="modal-actions sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#0a1622] flex items-center justify-end gap-2 border-t border-[#183147]">
               <button
                 type="button"
                 onClick={onClose}
@@ -1658,7 +1668,7 @@ export const Modals: React.FC<ModalsProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#183147]">
+            <div className="modal-actions sticky bottom-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#0a1622] flex items-center justify-end gap-2 border-t border-[#183147]">
               <button
                 type="button"
                 onClick={onClose}
