@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { PiggyBank, Target, Plus, Minus, History, Trash2, X, Check } from 'lucide-react';
 import { InvestGoal, InvestEntry } from '../types';
 import { formatMoney, formatDateBR, todayISO } from '../lib/formatters';
+import { EquipmentPaybackCard, EQUIPMENT_GOAL_ID } from './EquipmentPaybackCard';
 
 /** Metas que aparecem mesmo antes de existir algo salvo na nuvem. */
 export const DEFAULT_INVEST_GOALS: InvestGoal[] = [
@@ -67,8 +68,10 @@ export const InvestmentsView: React.FC<InvestmentsViewProps> = ({
     return map;
   }, [entries]);
 
-  const totalGoal = list.reduce((s, g) => s + Number(g.goal || 0), 0);
-  const totalInvested = list.reduce((s, g) => s + (investedByGoal[g.id] || 0), 0);
+  // Equipamentos funcionam como "se pagar com aluguel" e ficam fora do total guardado.
+  const savingsGoals = list.filter((g) => g.id !== EQUIPMENT_GOAL_ID);
+  const totalGoal = savingsGoals.reduce((s, g) => s + Number(g.goal || 0), 0);
+  const totalInvested = savingsGoals.reduce((s, g) => s + (investedByGoal[g.id] || 0), 0);
   const totalPct = totalGoal > 0 ? (totalInvested / totalGoal) * 100 : 0;
 
   const startEdit = (goal: InvestGoal, mode: 'goal' | 'deposit' | 'withdraw') => {
@@ -113,7 +116,7 @@ export const InvestmentsView: React.FC<InvestmentsViewProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">Investimentos</h2>
-              <p className="text-[11px] text-[#8194a8]">Metas da família e quanto já foi guardado em cada uma</p>
+              <p className="text-[11px] text-[#8194a8]">Metas da família e quanto já foi guardado (sem contar equipamentos)</p>
             </div>
           </div>
           <div className="text-right">
@@ -130,6 +133,19 @@ export const InvestmentsView: React.FC<InvestmentsViewProps> = ({
 
       {/* Uma linha por meta */}
       {list.map((goal) => {
+        if (goal.id === EQUIPMENT_GOAL_ID) {
+          return (
+            <EquipmentPaybackCard
+              key={goal.id}
+              goal={goal}
+              entries={entries.filter((e) => e.goalId === goal.id)}
+              isPrivacyMode={isPrivacyMode}
+              onSaveGoal={onSaveGoal}
+              onAddEntry={onAddEntry}
+              onDeleteEntry={onDeleteEntry}
+            />
+          );
+        }
         const style = GOAL_STYLE[goal.id] || { icon: '💰', accent: 'text-blue-300' };
         const invested = investedByGoal[goal.id] || 0;
         const target = Number(goal.goal || 0);

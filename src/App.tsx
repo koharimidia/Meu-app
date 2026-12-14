@@ -517,7 +517,7 @@ export default function App() {
     setInvestEntries(next);
     setLocal('invest_entries', next);
     await saveInvestEntry(entry);
-    showToast(entry.value >= 0 ? 'Investimento registrado ✓' : 'Resgate registrado');
+    showToast(entry.id.startsWith('eqp-buy-') ? 'Compra registrada ✓' : entry.id.startsWith('eqp-rent-') ? 'Aluguel registrado ✓' : entry.value >= 0 ? 'Investimento registrado ✓' : 'Resgate registrado');
   };
 
   const handleDeleteInvestEntry = async (id: string) => {
