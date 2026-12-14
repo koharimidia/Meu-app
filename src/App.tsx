@@ -557,6 +557,56 @@ export default function App() {
     showToast(isEdit ? `NF #${newInv.number} atualizada com sucesso ✓` : `NF #${newInv.number} emitida e cadastrada ✓`);
   };
 
+  // Importação dos XMLs oficiais da NFS-e Nacional (Emissor Nacional)
+  const handleImportNfse = async (
+    imported: InvoiceNF[],
+    canceledKeys: string[]
+  ): Promise<{ added: number; updated: number; canceled: number }> => {
+    const byId = new Map<string, InvoiceNF>(invoices.map((i) => [i.id, i]));
+    const toSave: InvoiceNF[] = [];
+    let added = 0;
+    let updated = 0;
+    let canceled = 0;
+
+    for (const inv of imported) {
+      const existing = byId.get(inv.id);
+      // Mantém o que o usuário controla no app (pagamento, vencimento, cancelamento)
+      const merged: InvoiceNF = existing
+        ? {
+            ...inv,
+            status: existing.status,
+            paymentDate: existing.paymentDate,
+            dueDate: existing.dueDate,
+            sheetLink: existing.sheetLink,
+            createdAt: existing.createdAt || inv.createdAt,
+          }
+        : inv;
+      existing ? updated++ : added++;
+      byId.set(merged.id, merged);
+      toSave.push(merged);
+    }
+
+    for (const chave of canceledKeys) {
+      const target = byId.get(`nfse-${chave}`);
+      if (target && target.status !== 'cancelada') {
+        const c: InvoiceNF = { ...target, status: 'cancelada', paymentDate: undefined };
+        byId.set(c.id, c);
+        toSave.push(c);
+        canceled++;
+      }
+    }
+
+    const ids = new Set(invoices.map((i) => i.id));
+    const next = [
+      ...Array.from(byId.values()).filter((i) => !ids.has(i.id)),
+      ...invoices.map((i) => byId.get(i.id)!),
+    ];
+    setInvoices(next);
+    setLocal('invoices', next);
+    await Promise.all(toSave.map((i) => saveInvoice(i)));
+    return { added, updated, canceled };
+  };
+
   const handleDeleteInvoice = async (id: string) => {
     const nextInvoices = invoices.filter((i) => i.id !== id);
     setInvoices(nextInvoices);
@@ -761,6 +811,7 @@ export default function App() {
               onOpenModal={(type, item) => setModalState({ isOpen: true, type, editItem: item || null })}
               onDeleteInvoice={handleDeleteInvoice}
               onToggleStatus={handleToggleInvoiceStatus}
+              onImportNfse={handleImportNfse}
               isPrivacyMode={isPrivacyMode}
             />
           )}

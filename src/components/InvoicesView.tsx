@@ -20,7 +20,10 @@ import {
   UploadCloud,
   Loader2,
   HardDrive,
+  FileCode2,
+  X,
 } from 'lucide-react';
+import { readNfseFiles } from '../lib/nfseXml';
 import { InvoiceNF, InvoiceStatus } from '../types';
 import { formatMoney, formatDateBR, todayISO } from '../lib/formatters';
 import { extractInvoiceFromFile, ExtractedInvoiceData } from '../lib/invoiceReader';
@@ -32,6 +35,10 @@ interface InvoicesViewProps {
   onOpenModal: (type: 'invoice', item?: InvoiceNF | null) => void;
   onDeleteInvoice: (id: string) => void;
   onToggleStatus: (id: string, newStatus: InvoiceStatus) => void;
+  onImportNfse?: (
+    invoices: InvoiceNF[],
+    canceledKeys: string[]
+  ) => Promise<{ added: number; updated: number; canceled: number }>;
   isPrivacyMode?: boolean;
 }
 
@@ -40,8 +47,35 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
   onOpenModal,
   onDeleteInvoice,
   onToggleStatus,
+  onImportNfse,
   isPrivacyMode = false,
 }) => {
+  // Importação de XML do Emissor Nacional
+  const [isImportingXml, setIsImportingXml] = useState(false);
+  const [xmlResult, setXmlResult] = useState<{ ok: string | null; errors: string[] } | null>(null);
+
+  const handleImportXml = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0 || !onImportNfse) return;
+    setIsImportingXml(true);
+    setXmlResult(null);
+    try {
+      const summary = await readNfseFiles(Array.from(fileList));
+      let ok: string | null = null;
+      if (summary.invoices.length || summary.cancelamentos.length) {
+        const r = await onImportNfse(summary.invoices, summary.cancelamentos);
+        const parts = [
+          r.added ? `${r.added} nota(s) nova(s)` : '',
+          r.updated ? `${r.updated} atualizada(s)` : '',
+          r.canceled ? `${r.canceled} marcada(s) como cancelada(s)` : '',
+        ].filter(Boolean);
+        ok = parts.length ? `Importado: ${parts.join(', ')}.` : 'Nenhuma alteração: essas notas já estavam no app.';
+      }
+      setXmlResult({ ok, errors: summary.errors });
+    } finally {
+      setIsImportingXml(false);
+    }
+  };
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | InvoiceStatus>('all');
   const [yearFilter, setYearFilter] = useState<'all' | string>('all');
@@ -307,6 +341,37 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
             <span>Google Drive (nf-app)</span>
           </button>
 
+          {/* Emissor Nacional XML import */}
+          {onImportNfse && (
+            <label
+              title="Importe um ou vários XMLs baixados do Emissor Nacional (nfse.gov.br). Os dados são lidos exatamente como na nota oficial."
+              className="px-3.5 py-2 rounded-lg bg-[#0a2416] hover:bg-[#0f3320] active:bg-[#134027] text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            >
+              {isImportingXml ? (
+                <>
+                  <Loader2 size={15} className="animate-spin text-emerald-400" />
+                  <span>Importando XML...</span>
+                </>
+              ) : (
+                <>
+                  <FileCode2 size={15} className="text-emerald-400" />
+                  <span>Importar XML (gov.br)</span>
+                </>
+              )}
+              <input
+                type="file"
+                accept=".xml,text/xml,application/xml"
+                multiple
+                className="hidden"
+                disabled={isImportingXml}
+                onChange={(e) => {
+                  handleImportXml(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+
           {/* AI Upload Button */}
           <label className="px-3.5 py-2 rounded-lg bg-[#081e30] hover:bg-[#0f2d47] active:bg-[#143756] text-cyan-300 border border-cyan-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm">
             {isReadingPdf ? (
@@ -343,6 +408,35 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Resultado da importação de XML */}
+      {xmlResult && (
+        <div className="p-3.5 rounded-xl bg-[#0a1622] border border-emerald-500/30 text-xs space-y-1.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1.5">
+              {xmlResult.ok && (
+                <div className="flex items-center gap-2 text-emerald-300 font-semibold">
+                  <CheckCircle2 size={14} className="shrink-0" />
+                  <span>{xmlResult.ok}</span>
+                </div>
+              )}
+              {xmlResult.errors.map((e, i) => (
+                <div key={i} className="flex items-start gap-2 text-rose-300">
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                  <span>{e}</span>
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={() => setXmlResult(null)}
+              aria-label="Fechar"
+              className="text-[#8194a8] hover:text-white p-0.5 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Spreadsheet Configuration Modal / Alert */}
       {isConfiguringSheet && (
