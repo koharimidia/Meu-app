@@ -97,9 +97,22 @@ function getLocalItems(collection: Collection): any[] {
  * tiver dados salvos (de antes da sincronização funcionar), envia esses dados
  * para a nuvem uma única vez.
  */
+/** PostgREST devolve no máximo 1000 linhas por pedido: busca em páginas. */
+async function selectAll(collection: Collection): Promise<{ data: any[] | null; error: { message: string } | null }> {
+  const PAGE = 1000;
+  const all: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase.from(collection).select('*').order('id').range(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    all.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return { data: all, error: null };
+}
+
 async function loadCollection(collection: Collection): Promise<{ items: any[]; ok: boolean }> {
   const local = getLocalItems(collection);
-  const { data, error } = await supabase.from(collection).select('*');
+  const { data, error } = await selectAll(collection);
 
   if (error) {
     reportSyncError(collection, error.message);

@@ -124,7 +124,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const expensePaid = finance
-    .filter((f) => f.type === 'expense' && isPaid(f.status))
+    .filter((f) => f.type === 'expense' && isPaid(f.status) && toISODate(f.date) >= `${currentYear}-01-01`)
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const balance = incomePaid - expensePaid;
@@ -141,7 +141,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Expense breakdown by category
   const expenseCategories: Record<string, number> = {};
   finance
-    .filter((f) => f.type === 'expense' && isPaid(f.status))
+    .filter((f) => f.type === 'expense' && isPaid(f.status) && toISODate(f.date).startsWith(String(currentYear)))
     .forEach((f) => {
       const cat = f.category || 'Outros';
       expenseCategories[cat] = (expenseCategories[cat] || 0) + Number(f.value || 0);

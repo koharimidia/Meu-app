@@ -46,6 +46,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [periodFilter, setPeriodFilter] = useState<string>('current_and_next');
+  const [rowLimit, setRowLimit] = useState(200);
 
   const isPaid = (status: string) => ['paid', 'pago', 'recebido', 'received'].includes((status || '').toLowerCase().trim());
   const isPending = (status: string) => ['pending', 'pendente', 'a receber'].includes((status || '').toLowerCase().trim());
@@ -206,7 +207,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
 
   // Expense categories breakdown
   const expenseCategories: Record<string, number> = {};
-  finance
+  filtered
     .filter((f) => f.type === 'expense' && isPaid(f.status))
     .forEach((f) => {
       const cat = f.category || 'Outros';
@@ -431,6 +432,13 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                 <option value="Alimentação">Alimentação</option>
                 <option value="Transporte">Transporte</option>
                 <option value="Moradia">Moradia</option>
+                <option value="Consumo">Consumo (contas)</option>
+                <option value="Café">Café</option>
+                <option value="Saúde">Saúde</option>
+                <option value="Presente">Presente</option>
+                <option value="Viagem">Viagem</option>
+                <option value="Pessoal">Pessoal</option>
+                <option value="Financeiro">Financeiro</option>
                 <option value="Esporte">Esporte</option>
                 <option value="Lazer">Lazer</option>
                 <option value="Outros">Outros</option>
@@ -536,7 +544,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#14283a]">
-                  {filtered.map((item) => {
+                  {filtered.slice(0, rowLimit).map((item) => {
                     const isInc = item.type === 'income';
                     const pending = isPending(item.status);
 
@@ -643,6 +651,20 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                   })}
                 </tbody>
               </table>
+              {filtered.length > rowLimit && (
+                <div className="flex items-center justify-center gap-3 py-3 text-xs text-[#8aa0b5]">
+                  <span>
+                    Mostrando {rowLimit} de {filtered.length} lançamentos
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRowLimit((n) => n + 200)}
+                    className="px-3 py-1 rounded-lg bg-[#0d2235] border border-[#1f374d] text-white hover:bg-[#13304a] cursor-pointer"
+                  >
+                    Mostrar mais
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
