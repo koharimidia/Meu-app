@@ -184,6 +184,10 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
     filtered = filtered.filter((f) => isPaid(f.status));
   } else if (statusFilter === 'pending') {
     filtered = filtered.filter((f) => isPending(f.status));
+  } else if (statusFilter === 'to_receive') {
+    filtered = filtered.filter((f) => f.type === 'income' && isPending(f.status) && toISODate(f.date) >= todayISO());
+  } else if (statusFilter === 'overdue') {
+    filtered = filtered.filter((f) => f.type === 'income' && isPending(f.status) && toISODate(f.date) < todayISO());
   }
 
   // Filter list by category
@@ -504,7 +508,9 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
               >
                 <option value="">Todos status</option>
                 <option value="paid">Pagos / Recebidos</option>
-                <option value="pending">Pendentes</option>
+                <option value="pending">Pendentes (todos)</option>
+                <option value="to_receive">⏳ A receber</option>
+                <option value="overdue">⚠️ Atrasados a receber</option>
               </select>
             </div>
           </div>
