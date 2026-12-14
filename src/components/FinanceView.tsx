@@ -130,7 +130,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const expensePaid = finance
-    .filter((f) => f.type === 'expense' && isPaid(f.status))
+    .filter((f) => f.type === 'expense' && isPaid(f.status) && toISODate(f.date).startsWith(String(currentYear)))
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const balance = incomePaid - expensePaid;
@@ -307,7 +307,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
           <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3.5">
             <div className="flex items-center justify-between">
-              <small className="text-[11px] text-[#8194a8] font-medium">Saldo Líquido Real</small>
+              <small className="text-[11px] text-[#8194a8] font-medium">Saldo Líquido ({currentYear})</small>
               <span className={`p-1 rounded-full ${balance >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
                 <DollarSign size={14} />
               </span>
@@ -331,7 +331,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
 
           <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3.5">
             <div className="flex items-center justify-between">
-              <small className="text-[11px] text-[#8194a8] font-medium">Despesas Pagas</small>
+              <small className="text-[11px] text-[#8194a8] font-medium">Despesas Pagas ({currentYear})</small>
               <span className="p-1 rounded-full bg-rose-500/20 text-rose-300">
                 <ArrowDownLeft size={14} />
               </span>

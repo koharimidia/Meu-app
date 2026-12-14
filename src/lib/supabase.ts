@@ -83,6 +83,8 @@ export function setLocal<T>(key: string, data: T): void {
   try {
     localStorage.setItem(`central_${key}`, JSON.stringify(data));
   } catch (e) {
+    // Sem espaço: apaga a cópia antiga para não mostrar dados incompletos offline.
+    try { localStorage.removeItem(`central_${key}`); } catch { /* ignore */ }
     console.warn('LocalStorage error:', e);
   }
 }
