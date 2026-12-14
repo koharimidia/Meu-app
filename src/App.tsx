@@ -19,6 +19,7 @@ import {
   saveEvent,
   deleteEvent,
   saveFinance,
+  saveFinanceBulk,
   deleteFinance,
   saveClient,
   deleteClient,
@@ -28,7 +29,9 @@ import {
   supabase,
 } from './lib/supabase';
 import { getActiveUser, signOutUser, toAuthUser } from './lib/auth';
-import { AuthView } from './components/AuthView';import { fetchSheetExpenses, SheetFetchResult } from './lib/googleSheets';
+import { AuthView } from './components/AuthView';
+import { readSheetCsvFiles } from './lib/sheetImport';
+import { fetchSheetExpenses, SheetFetchResult } from './lib/googleSheets';
 import {
   initGoogleApis,
   requestCalendarAuth,
@@ -430,6 +433,25 @@ export default function App() {
     showToast(isEdit ? 'Lançamento financeiro atualizado ✓' : 'Lançamento salvo ✓');
   };
 
+  const handleImportSheet = async (files: File[]): Promise<string> => {
+    const res = await readSheetCsvFiles(files);
+    if (res.items.length === 0) {
+      return res.errors.join(' · ') || 'Nenhum lançamento encontrado nos arquivos.';
+    }
+    const err = await saveFinanceBulk(res.items);
+    if (err) return `Erro ao salvar na nuvem: ${err}`;
+    const byId = new Map<string, FinanceItem>(finance.map((f) => [f.id, f]));
+    res.items.forEach((it) => byId.set(it.id, it));
+    const next = Array.from(byId.values());
+    setFinance(next);
+    setLocal('finance', next);
+    const parts = [];
+    if (res.gastos) parts.push(`${res.gastos} gastos`);
+    if (res.entradas) parts.push(`${res.entradas} entradas`);
+    showToast('Planilha importada ✓');
+    return `Importados ${parts.join(' e ')} da planilha.` + (res.errors.length ? ` Avisos: ${res.errors.join(' · ')}` : '');
+  };
+
   const handleDeleteFinance = async (id: string) => {
     const nextFinance = finance.filter((f) => f.id !== id);
     setFinance(nextFinance);
@@ -814,6 +836,7 @@ export default function App() {
               finance={filteredFinance}
               onOpenModal={(type, item) => setModalState({ isOpen: true, type, editItem: item || null })}
               onDeleteFinance={handleDeleteFinance}
+              onImportSheet={handleImportSheet}
               isPrivacyMode={isPrivacyMode}
               onTogglePrivacyMode={togglePrivacyMode}
             />

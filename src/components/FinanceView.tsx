@@ -21,6 +21,7 @@ interface FinanceViewProps {
   finance: FinanceItem[];
   onOpenModal: (type: 'finance' | 'course', item?: FinanceItem) => void;
   onDeleteFinance: (id: string) => void;
+  onImportSheet?: (files: File[]) => Promise<string>;
   isPrivacyMode?: boolean;
   onTogglePrivacyMode?: () => void;
 }
@@ -39,6 +40,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   finance,
   onOpenModal,
   onDeleteFinance,
+  onImportSheet,
   isPrivacyMode = false,
   onTogglePrivacyMode,
 }) => {
@@ -47,6 +49,8 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [periodFilter, setPeriodFilter] = useState<string>('current_and_next');
   const [rowLimit, setRowLimit] = useState(200);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const isPaid = (status: string) => ['paid', 'pago', 'recebido', 'received'].includes((status || '').toLowerCase().trim());
   const isPending = (status: string) => ['pending', 'pendente', 'a receber'].includes((status || '').toLowerCase().trim());
@@ -248,6 +252,37 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
             )}
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {onImportSheet && (
+            <label
+              className={`text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                importing ? 'bg-[#0d2235] text-[#8aa0b5] border-[#1f374d]' : 'bg-emerald-600/15 text-emerald-300 border-emerald-500/40 hover:bg-emerald-600/25'
+              }`}
+              title="Escolha os CSVs das abas GASTOS DIARIOS e ENTRADAS (Arquivo → Fazer download → CSV)"
+            >
+              <span aria-hidden="true">📥</span>
+              <span>{importing ? 'Importando…' : 'Importar planilha (CSV)'}</span>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                multiple
+                className="hidden"
+                disabled={importing}
+                onChange={async (e) => {
+                  const files = Array.from(e.target.files || []);
+                  e.target.value = '';
+                  if (files.length === 0) return;
+                  setImporting(true);
+                  setImportMsg(null);
+                  try {
+                    setImportMsg(await onImportSheet(files));
+                  } finally {
+                    setImporting(false);
+                  }
+                }}
+              />
+            </label>
+          )}
           <button
             id="btn-finance-new-entry"
             onClick={() => onOpenModal('finance')}
@@ -256,7 +291,17 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
             <Plus size={14} />
             <span>Novo Lançamento</span>
           </button>
+          </div>
         </div>
+
+        {importMsg && (
+          <div className="mt-3 flex items-start justify-between gap-3 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200">
+            <span>{importMsg}</span>
+            <button type="button" onClick={() => setImportMsg(null)} className="text-emerald-300 hover:text-white cursor-pointer" aria-label="Fechar">
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* 4 Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">

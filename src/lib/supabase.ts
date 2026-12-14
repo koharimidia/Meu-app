@@ -175,6 +175,20 @@ export const deleteTask = (id: string) => deleteItem('tasks', id);
 export const saveEvent = (event: CalendarEvent) => saveItem('events', event);
 export const deleteEvent = (id: string) => deleteItem('events', id);
 export const saveFinance = (item: FinanceItem) => saveItem('finance', item);
+
+/** Grava muitos lançamentos de uma vez (em blocos de 500). */
+export async function saveFinanceBulk(items: FinanceItem[], onProgress?: (done: number) => void): Promise<string | null> {
+  const CHUNK = 500;
+  for (let i = 0; i < items.length; i += CHUNK) {
+    const { error } = await supabase.from('finance').upsert(items.slice(i, i + CHUNK).map((x) => toRow('finance', x)));
+    if (error) {
+      reportSyncError('finance', error.message);
+      return error.message;
+    }
+    onProgress?.(Math.min(i + CHUNK, items.length));
+  }
+  return null;
+}
 export const deleteFinance = (id: string) => deleteItem('finance', id);
 export const saveClient = (client: ClientProject) => saveItem('clients', client);
 export const deleteClient = (id: string) => deleteItem('clients', id);
