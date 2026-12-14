@@ -49,8 +49,6 @@ import { todayISO, formatMoney } from './lib/formatters';
 export default function App() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
-
   const [currentView, setCurrentView] = useState<NavView>('home');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -182,9 +180,6 @@ export default function App() {
     checkInitialAuth();
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsPasswordRecovery(true);
-      }
       if (session?.user) {
         const u = toAuthUser(session.user);
         // Evita recarregar tudo quando só o token é renovado.
@@ -661,17 +656,10 @@ export default function App() {
     );
   }
 
-  if (!currentUser || isPasswordRecovery) {
+  if (!currentUser) {
     return (
       <>
-        <AuthView
-          onLoginSuccess={handleLoginSuccess}
-          recoveryMode={isPasswordRecovery}
-          onPasswordUpdated={() => {
-            setIsPasswordRecovery(false);
-            showToast('Senha atualizada com sucesso', 'success');
-          }}
-        />
+        <AuthView onLoginSuccess={handleLoginSuccess} />
         {toast.message && (
           <Toast
             message={toast.message}

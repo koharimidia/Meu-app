@@ -13,13 +13,23 @@ function clearLegacyAuth() {
   }
 }
 
+/**
+ * Conta compartilhada da família no Supabase (Authentication → Users).
+ * Domínio example.com é reservado: nenhum e-mail (ex.: redefinição de senha) chega a terceiros.
+ * A senha dessa conta é a "senha da família"; para trocá-la, use o painel do Supabase.
+ */
+export const FAMILY_EMAIL = 'familia.kohari@example.com';
+
 export function toAuthUser(user: User): AuthUser {
   const meta = user.user_metadata || {};
   const isGoogle = user.app_metadata?.provider === 'google';
   return {
     id: user.id,
     email: user.email || '',
-    name: meta.name || meta.full_name || user.email?.split('@')[0] || 'Usuário',
+    name:
+      user.email === FAMILY_EMAIL
+        ? 'Família Kohari'
+        : meta.name || meta.full_name || user.email?.split('@')[0] || 'Usuário',
     avatar: meta.avatar_url || meta.picture,
     role: 'Administrador',
     provider: isGoogle ? 'google' : 'supabase',
@@ -70,38 +80,13 @@ export async function signInUser(
   }
 }
 
-/**
- * Login com Google via Supabase OAuth (redireciona para o Google e volta ao app).
- * Requer o provedor Google ativado em Supabase → Authentication → Providers.
- */
-export async function signInWithGoogle(): Promise<{ error?: string }> {
-  try {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) return { error: translateAuthError(error.message) };
-    return {};
-  } catch (err: any) {
-    return { error: translateAuthError(err?.message) };
+/** Entra na conta compartilhada da família só com a senha. */
+export async function signInFamily(password: string): Promise<{ user: AuthUser | null; error?: string }> {
+  const result = await signInUser(FAMILY_EMAIL, password);
+  if (result.error === 'E-mail ou senha incorretos.') {
+    return { user: null, error: 'Senha incorreta.' };
   }
-}
-
-export async function sendPasswordReset(email: string): Promise<{ error?: string }> {
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail) return { error: 'Digite seu e-mail para receber o link de redefinição.' };
-  const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-    redirectTo: window.location.origin,
-  });
-  if (error) return { error: translateAuthError(error.message) };
-  return {};
-}
-
-export async function updatePassword(newPassword: string): Promise<{ error?: string }> {
-  if (newPassword.length < 8) return { error: 'A nova senha precisa ter pelo menos 8 caracteres.' };
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) return { error: translateAuthError(error.message) };
-  return {};
+  return result;
 }
 
 /** Token JWT da sessão atual, para chamar as rotas /api protegidas. */
