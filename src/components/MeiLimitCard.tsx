@@ -4,7 +4,7 @@ import { InvoiceNF } from '../types';
 import { formatMoney } from '../lib/formatters';
 
 /** Teto anual de faturamento do MEI usado pelo app. Altere aqui se o limite mudar. */
-export const MEI_ANNUAL_LIMIT = 91000;
+export const MEI_ANNUAL_LIMIT = 81000;
 
 interface MeiLimitCardProps {
   invoices: InvoiceNF[];
