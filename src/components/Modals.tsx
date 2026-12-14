@@ -800,7 +800,7 @@ export const Modals: React.FC<ModalsProps> = ({
                     }`}
                   >
                     <span aria-hidden="true">{cat.icon}</span>
-                    <span className="truncate">{cat.label}</span>
+                    <span className="text-center leading-tight">{cat.label}</span>
                   </button>
                 ))}
               </div>
