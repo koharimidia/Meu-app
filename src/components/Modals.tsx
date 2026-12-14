@@ -71,6 +71,8 @@ export const Modals: React.FC<ModalsProps> = ({
   const [finDate, setFinDate] = useState(todayISO());
   const [finCategory, setFinCategory] = useState('Trabalho');
   const [finStatus, setFinStatus] = useState<'paid' | 'pending'>('paid');
+  const [finPayMethod, setFinPayMethod] = useState<'' | 'pix' | 'credito'>('');
+  const [finCardBill, setFinCardBill] = useState('');
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringMonths, setRecurringMonths] = useState(12);
 
@@ -215,6 +217,8 @@ export const Modals: React.FC<ModalsProps> = ({
         setFinCategory(editItem.category || 'Custos de Trabalho');
         const s = (editItem.status || '').toLowerCase();
         setFinStatus(s === 'pending' || s === 'pendente' || s === 'a receber' ? 'pending' : 'paid');
+        setFinPayMethod(editItem.payment_method || '');
+        setFinCardBill(editItem.card_bill_value != null ? String(editItem.card_bill_value) : '');
         setIsRecurring(!!editItem.is_recurring);
         setRecurringMonths(editItem.recurrence_months || 12);
         setCoursePlatform(editItem.course_platform || '');
@@ -225,6 +229,8 @@ export const Modals: React.FC<ModalsProps> = ({
         setFinDate(todayISO());
         setFinCategory('Custos de Trabalho');
         setFinStatus('paid');
+        setFinPayMethod('');
+        setFinCardBill('');
         setIsRecurring(false);
         setRecurringMonths(12);
         setCoursePlatform('');
@@ -329,6 +335,8 @@ export const Modals: React.FC<ModalsProps> = ({
     const numValue = parseFloat(finValue) || 0;
     const baseDate = finDate || todayISO();
     const isCourse = finCategory === 'Cursos';
+    const payMethod = finType === 'expense' && finPayMethod ? finPayMethod : undefined;
+    const cardBill = payMethod === 'credito' && finCardBill ? parseFloat(finCardBill) || undefined : undefined;
 
     if (!editItem && isRecurring && recurringMonths > 1) {
       // Generate recurring series of monthly expenses
@@ -353,6 +361,8 @@ export const Modals: React.FC<ModalsProps> = ({
           recurrence_group_id: groupId,
           is_course: isCourse,
           course_platform: isCourse && coursePlatform.trim() ? coursePlatform.trim() : undefined,
+          payment_method: payMethod,
+          card_bill_value: cardBill,
         });
       }
 
@@ -374,6 +384,8 @@ export const Modals: React.FC<ModalsProps> = ({
         recurrence_group_id: editItem?.recurrence_group_id,
         is_course: isCourse,
         course_platform: isCourse && coursePlatform.trim() ? coursePlatform.trim() : undefined,
+        payment_method: payMethod,
+        card_bill_value: cardBill,
       });
     }
 
@@ -907,6 +919,78 @@ export const Modals: React.FC<ModalsProps> = ({
                 </select>
               </div>
             </div>
+
+            {/* Forma de pagamento (despesas) */}
+            {finType === 'expense' && (
+              <div className="space-y-2">
+                <label className="block text-[#91a5b8] font-medium text-xs">Forma de pagamento</label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { value: 'pix' as const, label: 'Pix', icon: '⚡', active: 'bg-teal-600 border-teal-400 shadow-teal-600/30' },
+                    { value: 'credito' as const, label: 'Cartão de crédito', icon: '💳', active: 'bg-purple-600 border-purple-400 shadow-purple-600/30' },
+                  ].map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      aria-pressed={finPayMethod === m.value}
+                      onClick={() => setFinPayMethod(finPayMethod === m.value ? '' : m.value)}
+                      className={`py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                        finPayMethod === m.value
+                          ? `${m.active} text-white shadow-md font-bold`
+                          : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
+                      }`}
+                    >
+                      <span aria-hidden="true">{m.icon}</span>
+                      <span>{m.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {finPayMethod === 'credito' && (() => {
+                  const bill = parseFloat(finCardBill) || 0;
+                  const paidValue = parseFloat(finValue) || 0;
+                  const interest = paidValue - bill;
+                  return (
+                    <div className="p-2.5 rounded-lg bg-purple-500/10 border border-purple-500/30 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[#c9b8f0] mb-1 font-medium text-[11px]">Valor real da fatura (R$)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={finCardBill}
+                            onChange={(e) => setFinCardBill(e.target.value)}
+                            placeholder="0,00"
+                            className="w-full bg-[#07121d] border border-[#243b50] rounded-lg px-3 py-2 text-[#eef5fb] focus:border-purple-400 outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[#c9b8f0] mb-1 font-medium text-[11px]">Valor pago com juros (R$)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={finValue}
+                            onChange={(e) => setFinValue(e.target.value)}
+                            placeholder="0,00"
+                            className="w-full bg-[#07121d] border border-[#243b50] rounded-lg px-3 py-2 text-[#eef5fb] focus:border-purple-400 outline-none"
+                          />
+                        </div>
+                      </div>
+                      {bill > 0 && paidValue > 0 && (
+                        <p className={`text-[11px] font-semibold ${interest > 0 ? 'text-rose-300' : 'text-emerald-300'}`}>
+                          {interest > 0
+                            ? `Juros: R$ ${interest.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${((interest / bill) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% a mais)`
+                            : 'Sem juros'}
+                        </p>
+                      )}
+                      <p className="text-[10px] text-[#9b8cc0]">O valor pago com juros é o que entra no total de despesas.</p>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
 
             {/* Opção de Despesa Recorrente Mensal */}
             <div className="p-3.5 rounded-xl bg-[#07131f] border border-[#1b344d] space-y-2.5">

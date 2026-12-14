@@ -20,6 +20,7 @@ const COLUMNS: Record<Collection, string[]> = {
     'id', 'type', 'description', 'value', 'date', 'category', 'status', 'created_at',
     'is_recurring', 'recurrence_type', 'recurrence_months', 'installment_current', 'installment_total',
     'recurrence_group_id', 'is_course', 'course_platform', 'course_status', 'course_link', 'course_area',
+    'payment_method', 'card_bill_value',
   ],
   clients: ['id', 'clientName', 'company', 'projectTitle', 'value', 'status', 'deadline', 'contact', 'notes', 'createdAt'],
   invoices: [
@@ -58,7 +59,11 @@ function reportSyncError(collection: Collection, message: string) {
 
 function normalize(collection: Collection, rows: any[]): any[] {
   if (collection === 'finance' || collection === 'clients') {
-    return rows.map((x) => ({ ...x, value: Number(x.value || 0) }));
+    return rows.map((x) => ({
+      ...x,
+      value: Number(x.value || 0),
+      card_bill_value: x.card_bill_value != null ? Number(x.card_bill_value) : undefined,
+    }));
   }
   if (collection === 'invest_goals') {
     return rows.map((x) => ({ ...x, goal: Number(x.goal || 0), position: Number(x.position || 0) }));

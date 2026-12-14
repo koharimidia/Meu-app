@@ -409,6 +409,8 @@ export default function App() {
         installment_current: item.installment_current,
         installment_total: item.installment_total,
         recurrence_group_id: item.recurrence_group_id,
+        payment_method: item.payment_method,
+        card_bill_value: item.card_bill_value,
       }));
 
       const nextFinance = [...formattedBatch, ...finance];
@@ -439,6 +441,9 @@ export default function App() {
       installment_current: finData.installment_current,
       installment_total: finData.installment_total,
       recurrence_group_id: finData.recurrence_group_id,
+      // null limpa o campo na nuvem quando a forma de pagamento é removida
+      payment_method: (finData.payment_method ?? null) as FinanceItem['payment_method'],
+      card_bill_value: (finData.card_bill_value ?? null) as FinanceItem['card_bill_value'],
     };
 
     const nextFinance = isEdit

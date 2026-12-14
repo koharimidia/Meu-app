@@ -618,6 +618,22 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                         <td className="py-2.5 px-3">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-medium text-white">{item.description}</span>
+                            {item.payment_method === 'pix' && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/25 shrink-0">
+                                ⚡ Pix
+                              </span>
+                            )}
+                            {item.payment_method === 'credito' && (() => {
+                              const interest = item.card_bill_value ? Number(item.value || 0) - item.card_bill_value : 0;
+                              return (
+                                <span
+                                  className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/25 shrink-0"
+                                  title={item.card_bill_value ? `Fatura: ${formatMoney(item.card_bill_value, false)} · pago: ${formatMoney(Number(item.value || 0), false)}` : 'Cartão de crédito'}
+                                >
+                                  💳 Cartão{interest > 0 ? ` · juros ${formatMoney(interest, isPrivacyMode)}` : ''}
+                                </span>
+                              );
+                            })()}
                             {item.is_recurring && (
                               <span
                                 className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25 flex items-center gap-0.5 shrink-0"

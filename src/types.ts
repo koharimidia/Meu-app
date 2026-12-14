@@ -52,6 +52,9 @@ export interface FinanceItem {
   installment_current?: number;
   installment_total?: number;
   recurrence_group_id?: string;
+  // Forma de pagamento (despesas)
+  payment_method?: 'pix' | 'credito';
+  card_bill_value?: number; // valor real da fatura, sem juros (quando cartão de crédito)
   // Course specific metadata
   is_course?: boolean;
   course_platform?: string;
