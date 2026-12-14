@@ -568,8 +568,20 @@ export default function App() {
     let updated = 0;
     let canceled = 0;
 
+    const replacedIds: string[] = [];
     for (const inv of imported) {
-      const existing = byId.get(inv.id);
+      let existing = byId.get(inv.id);
+      // Nota cadastrada antes à mão/por PDF com o mesmo número: o XML oficial a substitui
+      if (!existing) {
+        const sameNumber = Array.from(byId.values()).find(
+          (i) => !i.id.startsWith('nfse-') && i.number.replace(/^0+/, '') === inv.number.replace(/^0+/, '')
+        );
+        if (sameNumber) {
+          existing = sameNumber;
+          byId.delete(sameNumber.id);
+          replacedIds.push(sameNumber.id);
+        }
+      }
       // Mantém o que o usuário controla no app (pagamento, vencimento, cancelamento)
       const merged: InvoiceNF = existing
         ? {
@@ -599,11 +611,14 @@ export default function App() {
     const ids = new Set(invoices.map((i) => i.id));
     const next = [
       ...Array.from(byId.values()).filter((i) => !ids.has(i.id)),
-      ...invoices.map((i) => byId.get(i.id)!),
+      ...invoices.filter((i) => byId.has(i.id)).map((i) => byId.get(i.id)!),
     ];
     setInvoices(next);
     setLocal('invoices', next);
-    await Promise.all(toSave.map((i) => saveInvoice(i)));
+    await Promise.all([
+      ...toSave.map((i) => saveInvoice(i)),
+      ...replacedIds.map((id) => deleteInvoice(id)),
+    ]);
     return { added, updated, canceled };
   };
 
