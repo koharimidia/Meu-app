@@ -1,12 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
-import { Task, CalendarEvent, FinanceItem, ClientProject, InvoiceNF } from '../types';
+import { Task, CalendarEvent, FinanceItem, ClientProject, InvoiceNF, InvestGoal, InvestEntry } from '../types';
 
 export const SUPABASE_URL = 'https://lejnasbocnqjbyecyudx.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_kfAWc8CtwymUsD5sNVNN9A_FJUKNke7';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-type Collection = 'tasks' | 'events' | 'finance' | 'clients' | 'invoices';
+type Collection = 'tasks' | 'events' | 'finance' | 'clients' | 'invoices' | 'invest_goals' | 'invest_entries';
 
 /**
  * Colunas que existem em cada tabela do Supabase (ver supabase/*.sql).
@@ -26,6 +26,8 @@ const COLUMNS: Record<Collection, string[]> = {
     'id', 'number', 'clientName', 'cnpjCpf', 'description', 'value', 'taxRate', 'netValue',
     'issueDate', 'dueDate', 'paymentDate', 'status', 'notes', 'sheetLink', 'createdAt',
   ],
+  invest_goals: ['id', 'name', 'goal', 'position', 'createdAt'],
+  invest_entries: ['id', 'goalId', 'value', 'date', 'note', 'createdAt'],
 };
 
 /** IDs dos dados de exemplo que versões antigas do app gravavam no navegador. */
@@ -56,6 +58,12 @@ function reportSyncError(collection: Collection, message: string) {
 
 function normalize(collection: Collection, rows: any[]): any[] {
   if (collection === 'finance' || collection === 'clients') {
+    return rows.map((x) => ({ ...x, value: Number(x.value || 0) }));
+  }
+  if (collection === 'invest_goals') {
+    return rows.map((x) => ({ ...x, goal: Number(x.goal || 0), position: Number(x.position || 0) }));
+  }
+  if (collection === 'invest_entries') {
     return rows.map((x) => ({ ...x, value: Number(x.value || 0) }));
   }
   if (collection === 'invoices') {
@@ -136,12 +144,14 @@ async function loadCollection(collection: Collection): Promise<{ items: any[]; o
 }
 
 export async function fetchAllData() {
-  const [tasks, events, finance, clients, invoices] = await Promise.all([
+  const [tasks, events, finance, clients, invoices, investGoals, investEntries] = await Promise.all([
     loadCollection('tasks'),
     loadCollection('events'),
     loadCollection('finance'),
     loadCollection('clients'),
     loadCollection('invoices'),
+    loadCollection('invest_goals'),
+    loadCollection('invest_entries'),
   ]);
 
   return {
@@ -150,7 +160,9 @@ export async function fetchAllData() {
     finance: finance.items as FinanceItem[],
     clients: clients.items as ClientProject[],
     invoices: invoices.items as InvoiceNF[],
-    isConnected: [tasks, events, finance, clients, invoices].every((r) => r.ok),
+    investGoals: investGoals.items as InvestGoal[],
+    investEntries: investEntries.items as InvestEntry[],
+    isConnected: [tasks, events, finance, clients, invoices, investGoals, investEntries].every((r) => r.ok),
   };
 }
 
@@ -209,3 +221,7 @@ export const saveClient = (client: ClientProject) => saveItem('clients', client)
 export const deleteClient = (id: string) => deleteItem('clients', id);
 export const saveInvoice = (invoice: InvoiceNF) => saveItem('invoices', invoice);
 export const deleteInvoice = (id: string) => deleteItem('invoices', id);
+
+export const saveInvestGoal = (item: InvestGoal) => saveItem('invest_goals', item);
+export const saveInvestEntry = (item: InvestEntry) => saveItem('invest_entries', item);
+export const deleteInvestEntry = (id: string) => deleteItem('invest_entries', id);

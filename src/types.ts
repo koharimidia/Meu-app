@@ -95,7 +95,24 @@ export interface InvoiceNF {
   createdAt?: string;
 }
 
-export type NavView = 'home' | 'agenda' | 'tasks' | 'finance' | 'invoices' | 'work';
+export type NavView = 'home' | 'agenda' | 'tasks' | 'finance' | 'investments' | 'invoices' | 'work';
+
+export interface InvestGoal {
+  id: string;
+  name: string;
+  goal: number;
+  position: number;
+  createdAt?: string;
+}
+
+export interface InvestEntry {
+  id: string;
+  goalId: string;
+  value: number; // positivo = aporte, negativo = resgate
+  date: string; // YYYY-MM-DD
+  note?: string;
+  createdAt?: string;
+}
 
 export interface SheetExpensePoint {
   date: string;

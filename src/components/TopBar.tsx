@@ -11,6 +11,7 @@ import {
   Cloud,
   RefreshCw,
   FileText,
+  PiggyBank,
   Eye,
   EyeOff,
   TrendingUp,
@@ -118,6 +119,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       id: 'finance' as NavView,
       label: 'Finanças',
       icon: DollarSign,
+    },
+    {
+      id: 'investments' as NavView,
+      label: 'Investimentos',
+      icon: PiggyBank,
     },
     {
       id: 'invoices' as NavView,

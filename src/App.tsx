@@ -3,6 +3,8 @@ import {
   Task,
   CalendarEvent,
   FinanceItem,
+  InvestGoal,
+  InvestEntry,
   ClientProject,
   InvoiceNF,
   InvoiceStatus,
@@ -20,6 +22,9 @@ import {
   deleteEvent,
   saveFinance,
   saveFinanceBulk,
+  saveInvestGoal,
+  saveInvestEntry,
+  deleteInvestEntry,
   deleteFinanceBulk,
   deleteFinance,
   saveClient,
@@ -32,6 +37,7 @@ import {
 import { getActiveUser, signOutUser, toAuthUser } from './lib/auth';
 import { AuthView } from './components/AuthView';
 import { readSheetCsvFiles } from './lib/sheetImport';
+import { InvestmentsView, DEFAULT_INVEST_GOALS } from './components/InvestmentsView';
 import { fetchSheetExpenses, SheetFetchResult } from './lib/googleSheets';
 import {
   initGoogleApis,
@@ -58,6 +64,8 @@ export default function App() {
   const [finance, setFinance] = useState<FinanceItem[]>([]);
   const [clients, setClients] = useState<ClientProject[]>([]);
   const [invoices, setInvoices] = useState<InvoiceNF[]>([]);
+  const [investGoals, setInvestGoals] = useState<InvestGoal[]>([]);
+  const [investEntries, setInvestEntries] = useState<InvestEntry[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSupabaseConnected, setIsSupabaseConnected] = useState(false);
@@ -142,6 +150,8 @@ export default function App() {
       setFinance(data.finance);
       setClients(data.clients);
       setInvoices(data.invoices || []);
+      setInvestGoals(data.investGoals || []);
+      setInvestEntries(data.investEntries || []);
       setIsSupabaseConnected(data.isConnected);
     } catch (err) {
       console.warn('Error loading initial app data:', err);
@@ -483,6 +493,39 @@ export default function App() {
     setLocal('finance', next);
     await saveFinance(updated);
     showToast(pending ? 'Marcado como recebido ✓' : 'Voltou para a receber');
+  };
+
+  // Investimentos
+  const handleSaveInvestGoal = async (goal: InvestGoal) => {
+    const next = [...investGoals.filter((g) => g.id !== goal.id), goal];
+    setInvestGoals(next);
+    setLocal('invest_goals', next);
+    await saveInvestGoal(goal);
+    showToast('Meta salva ✓');
+  };
+
+  const handleAddInvestEntry = async (entry: InvestEntry) => {
+    // A meta precisa existir na nuvem antes do primeiro aporte.
+    if (!investGoals.some((g) => g.id === entry.goalId)) {
+      const base = DEFAULT_INVEST_GOALS.find((g) => g.id === entry.goalId);
+      if (base) {
+        setInvestGoals((prev) => [...prev, base]);
+        await saveInvestGoal(base);
+      }
+    }
+    const next = [...investEntries, entry];
+    setInvestEntries(next);
+    setLocal('invest_entries', next);
+    await saveInvestEntry(entry);
+    showToast(entry.value >= 0 ? 'Investimento registrado ✓' : 'Resgate registrado');
+  };
+
+  const handleDeleteInvestEntry = async (id: string) => {
+    const next = investEntries.filter((e) => e.id !== id);
+    setInvestEntries(next);
+    setLocal('invest_entries', next);
+    await deleteInvestEntry(id);
+    showToast('Registro apagado');
   };
 
   const handleDeleteFinance = async (id: string) => {
@@ -873,6 +916,17 @@ export default function App() {
               onToggleReceived={handleToggleReceived}
               isPrivacyMode={isPrivacyMode}
               onTogglePrivacyMode={togglePrivacyMode}
+            />
+          )}
+
+          {currentView === 'investments' && (
+            <InvestmentsView
+              goals={investGoals}
+              entries={investEntries}
+              isPrivacyMode={isPrivacyMode}
+              onSaveGoal={handleSaveInvestGoal}
+              onAddEntry={handleAddInvestEntry}
+              onDeleteEntry={handleDeleteInvestEntry}
             />
           )}
 
