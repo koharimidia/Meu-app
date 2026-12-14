@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Notas fiscais pessoais (nunca enviar ao GitHub)
+nf 2026/
+nf */
