@@ -133,6 +133,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const incomeMonth = finance
     .filter((f) => f.type === 'income' && isPaid(f.status) && toISODate(f.date).startsWith(currentYM))
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
+  const expenseMonth = finance
+    .filter((f) => f.type === 'expense' && isPaid(f.status) && toISODate(f.date).startsWith(currentYM))
+    .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const receivableTotal = finance
     .filter((f) => f.type === 'income' && isPending(f.status))
@@ -303,8 +306,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </div>
 
-            {/* 4 Metrics in wide layout */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            {/* Metrics: mês atual + a receber */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3 hover:border-[#234563] transition-colors">
                 <div className="flex items-center justify-between">
                   <small className="text-[10px] text-[#8194a8] block font-medium">Recebido no mês</small>
@@ -317,21 +320,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3 hover:border-[#234563] transition-colors">
                 <div className="flex items-center justify-between">
-                  <small className="text-[10px] text-[#8194a8] block font-medium">Receitas ({currentYear})</small>
-                  <span className="text-[10px] text-blue-400 font-bold">Entradas</span>
-                </div>
-                <strong className="text-base block mt-1.5 font-bold text-blue-400">
-                  {formatMoney(incomePaid, isPrivacyMode)}
-                </strong>
-              </div>
-
-              <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3 hover:border-[#234563] transition-colors">
-                <div className="flex items-center justify-between">
-                  <small className="text-[10px] text-[#8194a8] block font-medium">Despesas Pagas</small>
-                  <span className="text-[10px] text-rose-400 font-bold">Saídas</span>
+                  <small className="text-[10px] text-[#8194a8] block font-medium">Gastos do mês</small>
+                  <span className="text-[10px] font-bold text-rose-400 capitalize">{currentMonthLabel}</span>
                 </div>
                 <strong className="text-base block mt-1.5 font-bold text-rose-400">
-                  {formatMoney(expensePaid, isPrivacyMode)}
+                  {formatMoney(expenseMonth, isPrivacyMode)}
                 </strong>
               </div>
 
