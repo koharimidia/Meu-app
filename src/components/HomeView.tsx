@@ -128,6 +128,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const balance = incomePaid - expensePaid;
+  const currentYM = todayISO().slice(0, 7);
+  const currentMonthLabel = new Date().toLocaleString('pt-BR', { month: 'long' });
+  const incomeMonth = finance
+    .filter((f) => f.type === 'income' && isPaid(f.status) && toISODate(f.date).startsWith(currentYM))
+    .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
   const receivableTotal = finance
     .filter((f) => f.type === 'income' && isPending(f.status))
@@ -302,13 +307,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
               <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3 hover:border-[#234563] transition-colors">
                 <div className="flex items-center justify-between">
-                  <small className="text-[10px] text-[#8194a8] block font-medium">Saldo Líquido</small>
-                  <span className={`text-[10px] font-bold ${balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {balance >= 0 ? 'Positivo' : 'Negativo'}
-                  </span>
+                  <small className="text-[10px] text-[#8194a8] block font-medium">Recebido no mês</small>
+                  <span className="text-[10px] font-bold text-emerald-400 capitalize">{currentMonthLabel}</span>
                 </div>
-                <strong className={`text-base block mt-1.5 font-bold ${balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {formatMoney(balance, isPrivacyMode)}
+                <strong className="text-base block mt-1.5 font-bold text-emerald-400">
+                  {formatMoney(incomeMonth, isPrivacyMode)}
                 </strong>
               </div>
 
