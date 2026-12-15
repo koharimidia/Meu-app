@@ -6,6 +6,13 @@ import { extractInvoiceFromFile, ExtractedInvoiceData } from '../lib/invoiceRead
 import { GoogleDrivePickerModal } from './GoogleDrivePickerModal';
 import { DriveFile } from '../lib/googleDrive';
 
+function addDaysToDate(baseDateStr: string, days: number): string {
+  const [y, m, d] = baseDateStr.split('-').map((n) => parseInt(n, 10));
+  if (!y || !m || !d) return baseDateStr;
+  const t = new Date(y, m - 1, d + days);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+
 function addMonthsToDate(baseDateStr: string, monthsToAdd: number): string {
   const parts = baseDateStr.split('-');
   if (parts.length !== 3) return baseDateStr;
@@ -73,6 +80,8 @@ export const Modals: React.FC<ModalsProps> = ({
   const [finStatus, setFinStatus] = useState<'paid' | 'pending'>('paid');
   const [finPayMethod, setFinPayMethod] = useState<'' | 'pix' | 'credito'>('');
   const [finCardBill, setFinCardBill] = useState('');
+  const [finHasNf, setFinHasNf] = useState(false);
+  const [finTerm, setFinTerm] = useState<0 | 30 | 45 | 60>(0);
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringMonths, setRecurringMonths] = useState(12);
 
@@ -213,7 +222,12 @@ export const Modals: React.FC<ModalsProps> = ({
         setFinType(editItem.type || 'income');
         setFinDesc(editItem.description || '');
         setFinValue(editItem.value !== undefined ? String(editItem.value) : '');
-        setFinDate(toISODate(editItem.date) || todayISO());
+        // Com prazo, a data salva é a prevista de recebimento; o formulário mostra a data do serviço/NF
+        const editTerm = [30, 45, 60].includes(Number(editItem.payment_term)) ? (Number(editItem.payment_term) as 30 | 45 | 60) : 0;
+        setFinTerm(editTerm);
+        setFinHasNf(!!editItem.has_nf);
+        const savedDate = toISODate(editItem.date) || todayISO();
+        setFinDate(editTerm ? addDaysToDate(savedDate, -editTerm) : savedDate);
         setFinCategory(editItem.category || 'Custos de Trabalho');
         const s = (editItem.status || '').toLowerCase();
         setFinStatus(s === 'pending' || s === 'pendente' || s === 'a receber' ? 'pending' : 'paid');
@@ -231,6 +245,8 @@ export const Modals: React.FC<ModalsProps> = ({
         setFinStatus('paid');
         setFinPayMethod('');
         setFinCardBill('');
+        setFinHasNf(false);
+        setFinTerm(0);
         setIsRecurring(false);
         setRecurringMonths(12);
         setCoursePlatform('');
@@ -347,6 +363,9 @@ export const Modals: React.FC<ModalsProps> = ({
     const isCourse = finCategory === 'Cursos';
     const payMethod = finType === 'expense' && finPayMethod ? finPayMethod : undefined;
     const cardBill = payMethod === 'credito' && finCardBill ? parseFloat(finCardBill) || undefined : undefined;
+    const isWorkIncome = finType === 'income' && finCategory === 'Trabalho';
+    const hasNf = isWorkIncome && finHasNf ? true : undefined;
+    const term = isWorkIncome && finTerm ? finTerm : undefined;
 
     if (!editItem && isRecurring && recurringMonths > 1) {
       // Generate recurring series of monthly expenses
@@ -354,7 +373,7 @@ export const Modals: React.FC<ModalsProps> = ({
       const batch: Partial<FinanceItem>[] = [];
 
       for (let i = 0; i < recurringMonths; i++) {
-        const itemDate = addMonthsToDate(baseDate, i);
+        const itemDate = term ? addDaysToDate(addMonthsToDate(baseDate, i), term) : addMonthsToDate(baseDate, i);
         batch.push({
           id: `fin-rec-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
           type: finType,
@@ -373,6 +392,8 @@ export const Modals: React.FC<ModalsProps> = ({
           course_platform: isCourse && coursePlatform.trim() ? coursePlatform.trim() : undefined,
           payment_method: payMethod,
           card_bill_value: cardBill,
+          has_nf: hasNf,
+          payment_term: term,
         });
       }
 
@@ -383,7 +404,7 @@ export const Modals: React.FC<ModalsProps> = ({
         type: finType,
         description: finDesc.trim(),
         value: numValue,
-        date: baseDate,
+        date: term ? addDaysToDate(baseDate, term) : baseDate,
         category: finCategory,
         status: finStatus,
         is_recurring: isRecurring,
@@ -396,6 +417,8 @@ export const Modals: React.FC<ModalsProps> = ({
         course_platform: isCourse && coursePlatform.trim() ? coursePlatform.trim() : undefined,
         payment_method: payMethod,
         card_bill_value: cardBill,
+        has_nf: hasNf,
+        payment_term: term,
       });
     }
 
@@ -907,7 +930,7 @@ export const Modals: React.FC<ModalsProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[#91a5b8] mb-1 font-medium">Data</label>
+                <label className="block text-[#91a5b8] mb-1 font-medium">{finType === 'income' && finCategory === 'Trabalho' && finTerm ? 'Data do serviço / NF' : 'Data'}</label>
                 <input
                   type="date"
                   required
@@ -929,6 +952,53 @@ export const Modals: React.FC<ModalsProps> = ({
                 </select>
               </div>
             </div>
+
+{/* Nota fiscal e prazo (entradas de trabalho) */}
+            {finType === 'income' && finCategory === 'Trabalho' && (
+              <div className="space-y-2">
+                <label className="block text-[#91a5b8] font-medium text-xs">Nota fiscal e prazo de pagamento</label>
+                <button
+                  type="button"
+                  aria-pressed={finHasNf}
+                  onClick={() => setFinHasNf(!finHasNf)}
+                  className={`w-full py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                    finHasNf
+                      ? 'bg-amber-600 border-amber-400 shadow-amber-600/30 text-white shadow-md font-bold'
+                      : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
+                  }`}
+                >
+                  <span aria-hidden="true">🧾</span>
+                  <span>{finHasNf ? 'Com NF ✓' : 'Com NF'}</span>
+                </button>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {([30, 45, 60] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={finTerm === d}
+                      onClick={() => {
+                        const next = finTerm === d ? 0 : d;
+                        setFinTerm(next);
+                        if (next) setFinStatus('pending');
+                      }}
+                      className={`py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 border transition-all cursor-pointer ${
+                        finTerm === d
+                          ? 'bg-blue-600 border-blue-400 shadow-blue-600/30 text-white shadow-md font-bold'
+                          : 'bg-[#07131f] text-[#9eb2c5] border-[#1f374d] hover:bg-[#0d2235] hover:text-white'
+                      }`}
+                    >
+                      <span aria-hidden="true">⏱</span>
+                      <span>{d} dias</span>
+                    </button>
+                  ))}
+                </div>
+                {finTerm > 0 && finDate && (
+                  <p className="text-[11px] text-blue-300 font-semibold">
+                    📅 Previsão de recebimento: {formatDateBR(addDaysToDate(finDate, finTerm))} ({finTerm} dias após {formatDateBR(finDate)}). Entra em "A receber" nessa data.
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Forma de pagamento (despesas) */}
             {finType === 'expense' && (

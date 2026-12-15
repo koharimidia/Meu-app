@@ -20,7 +20,7 @@ const COLUMNS: Record<Collection, string[]> = {
     'id', 'type', 'description', 'value', 'date', 'category', 'status', 'created_at',
     'is_recurring', 'recurrence_type', 'recurrence_months', 'installment_current', 'installment_total',
     'recurrence_group_id', 'is_course', 'course_platform', 'course_status', 'course_link', 'course_area',
-    'payment_method', 'card_bill_value',
+    'payment_method', 'card_bill_value', 'has_nf', 'payment_term',
   ],
   clients: ['id', 'clientName', 'company', 'projectTitle', 'value', 'status', 'deadline', 'contact', 'notes', 'createdAt'],
   invoices: [
@@ -173,7 +173,16 @@ export async function fetchAllData() {
 
 async function saveItem(collection: Collection, item: any) {
   try {
-    const { error } = await supabase.from(collection).upsert(toRow(collection, item));
+    const row = toRow(collection, item);
+    let { error } = await supabase.from(collection).upsert(row);
+    // Se uma coluna nova ainda não existe no banco, salva sem ela em vez de perder o lançamento
+    for (let tries = 0; error && tries < 4; tries++) {
+      const missing = /'([a-z_]+)' column/i.exec(error.message || '')?.[1];
+      if (!missing || !(missing in row)) break;
+      console.warn(`[sync] ${collection}: coluna ${missing} não existe no banco; salvando sem ela`);
+      delete row[missing];
+      ({ error } = await supabase.from(collection).upsert(row));
+    }
     if (error) reportSyncError(collection, error.message);
   } catch (err: any) {
     reportSyncError(collection, err?.message || 'erro de conexão');

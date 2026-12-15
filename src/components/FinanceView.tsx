@@ -135,7 +135,11 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
     .filter((f) => f.type === 'expense' && isPaid(f.status) && toISODate(f.date).startsWith(String(currentYear)))
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
 
-  const currentMonthLabel = now.toLocaleString('pt-BR', { month: 'long' });
+  const monthName = now.toLocaleString('pt-BR', { month: 'long' });
+  const currentMonthLabel = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+  const expenseMonth = finance
+    .filter((f) => f.type === 'expense' && isPaid(f.status) && toISODate(f.date).startsWith(currentYM))
+    .reduce((acc, f) => acc + Number(f.value || 0), 0);
   const incomeMonth = finance
     .filter((f) => f.type === 'income' && isPaid(f.status) && toISODate(f.date).startsWith(currentYM))
     .reduce((acc, f) => acc + Number(f.value || 0), 0);
@@ -317,11 +321,11 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
           </div>
         )}
 
-        {/* 4 Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+        {/* Metric Cards: mês atual, faturamento do ano, despesas do ano, a receber */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-4">
           <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3.5">
             <div className="flex items-center justify-between">
-              <small className="text-[11px] text-[#8194a8] font-medium capitalize">Recebido em {currentMonthLabel}</small>
+              <small className="text-[11px] text-[#8194a8] font-medium">Recebido em {currentMonthLabel}</small>
               <span className="p-1 rounded-full bg-emerald-500/20 text-emerald-300">
                 <DollarSign size={14} />
               </span>
@@ -333,7 +337,19 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
 
           <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3.5">
             <div className="flex items-center justify-between">
-              <small className="text-[11px] text-[#8194a8] font-medium">Receitas Realizadas ({currentYear})</small>
+              <small className="text-[11px] text-[#8194a8] font-medium">Gastos em {currentMonthLabel}</small>
+              <span className="p-1 rounded-full bg-rose-500/20 text-rose-300">
+                <ArrowDownLeft size={14} />
+              </span>
+            </div>
+            <strong className="text-xl block mt-2 font-bold text-rose-400">
+              {formatMoney(expenseMonth, isPrivacyMode)}
+            </strong>
+          </div>
+
+          <div className="bg-[#0b1d2d] border border-[#183147] rounded-xl p-3.5">
+            <div className="flex items-center justify-between">
+              <small className="text-[11px] text-[#8194a8] font-medium">Faturamento Total ({currentYear})</small>
               <span className="p-1 rounded-full bg-blue-500/20 text-blue-300">
                 <ArrowUpRight size={14} />
               </span>
@@ -621,6 +637,16 @@ export const FinanceView: React.FC<FinanceViewProps> = ({
                         <td className="py-2.5 px-3">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-medium text-white">{item.description}</span>
+                            {item.has_nf && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 shrink-0">
+                                🧾 NF
+                              </span>
+                            )}
+                            {!!item.payment_term && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25 shrink-0">
+                                ⏱ {item.payment_term} dias
+                              </span>
+                            )}
                             {item.payment_method === 'pix' && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/25 shrink-0">
                                 ⚡ Pix

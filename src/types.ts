@@ -55,6 +55,9 @@ export interface FinanceItem {
   // Forma de pagamento (despesas)
   payment_method?: 'pix' | 'credito';
   card_bill_value?: number; // valor real da fatura, sem juros (quando cartão de crédito)
+  // Entradas de trabalho
+  has_nf?: boolean; // emitido com nota fiscal
+  payment_term?: number; // prazo de pagamento em dias (30, 45, 60); date = data prevista de recebimento
   // Course specific metadata
   is_course?: boolean;
   course_platform?: string;
